@@ -44,3 +44,6 @@ What is live, before/after shots (`cx share`), skill gaps covered (Jest, Redis/c
 
 ## State at the restart (2026-12-10, about 21:00 MST)
 The session restarted once and stopped the helpers mid-stage; they were resumed. Backend: stage 2 (migrations) committed as 3b092bf, stage 3 (tests) in the working tree. Frontend: stages 0-1 committed (d5bf299, cdf0750), stage 2 (UI pass) in the working tree. Treat anything uncommitted as unfinished helper work: read the diff, run the checks, then commit or drop it.
+
+## Live check, 2026-12-10 (helper with Playwright, shots in `../shots/live-2026-12-10/`)
+Worked at 1440x900 and 390x844: landing with real project cards, Try Demo login, Discover (10 cards, filters), project detail, profile, My Projects (4 cards). All API calls 200, no console errors on desktop. Two things to look at: (1) recommendations showed "No specific recommendations found for you right now" for the demo user after 15 s: check whether the LLM call returned nothing or the stage-1 "exclude joined projects" change emptied it; (2) deep links (`/discover`, `/project/<id>`) return HTTP 404 from GitHub Pages before the SPA takes over via 404.html: it renders, but crawlers and link previews see 404.
