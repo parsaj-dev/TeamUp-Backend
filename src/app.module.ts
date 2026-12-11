@@ -12,18 +12,7 @@ import { HealthController } from './health/health.controller';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
-// --- Import ALL Entities ---
-import { User } from '@users/user.entity';
-import { UserProfile } from '@profiles/profile.entity';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { Project } from '@projects/project.entity';
-import { ProjectMembership } from '@projects/project-membership.entity';
-import { Milestone } from '@milestones/milestone.entity';
-import { Task } from '@tasks/task.entity';
-import { Application } from '@applications/application.entity';
-import { Bookmark } from '@bookmarks/bookmark.entity';
+import { entities } from './database/entities';
 
 // --- Import ALL Feature Modules ---
 import { AuthModule } from '@auth/auth.module';
@@ -37,7 +26,6 @@ import { MilestoneModule } from '@milestones/milestone.module';
 import { TaskModule } from '@tasks/task.module';
 import { ApplicationModule } from '@applications/application.module';
 import { BookmarkModule } from '@bookmarks/bookmark.module';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
 import { PortfolioProjectModule } from '@portfolio-projects/portfolio-project.module';
 import { RecommendationsModule } from '@/recommendations/recommendations.module';
 
@@ -66,22 +54,8 @@ import { RecommendationsModule } from '@/recommendations/recommendations.module'
         connectTimeoutMS: 2_000,
         extra: { query_timeout: 3_000 },
         manualInitialization: true,
-        entities: [
-          // --- List ALL Entities Here ---
-          User,
-          UserProfile,
-          Skill,
-          Interest,
-          WorkExperience,
-          Project,
-          ProjectMembership,
-          Milestone,
-          Task,
-          Application,
-          Bookmark,
-          PortfolioProject,
-        ],
-        synchronize: configService.get<string>('NODE_ENV') !== 'production',
+        entities,
+        synchronize: false,
         logging: false,
       }),
       inject: [ConfigService], // Inject ConfigService into the factory
