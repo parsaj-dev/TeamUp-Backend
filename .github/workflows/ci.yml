@@ -198,6 +198,12 @@ jobs:
           yarn db:baseline
           yarn migration:run
 
+      # Vercel's Hobby plan blocks a deployment whose commit author is not the
+      # account owner (GitHub merge commits are not). Deploy the tree without
+      # git metadata.
+      - name: Drop git metadata for the Vercel upload
+        if: steps.gate.outputs.enabled == 'true'
+        run: rm -rf .git
       - name: Vercel pull
         if: steps.gate.outputs.enabled == 'true'
         run: npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN"

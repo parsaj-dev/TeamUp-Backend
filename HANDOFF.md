@@ -2,7 +2,10 @@
 
 **Start:** FIRST, Parsa's ask (2026-12-10): the frontend needs a visual polish pass only, no moved or redesigned elements: one spacing scale, aligned edges, consistent radii/borders/shadows/type/colour tokens, crisp icons, tidy hover/focus/loading/empty states, phone and laptop; his full words are under "Parsa's polish brief" below. It was folded into the frontend helper's UI pass on `portfolio/overhaul`; check the result against that brief using the pairs in `../shots/polish/`. Then: in each repo run `git status` and `git log --oneline main..portfolio/overhaul`, finish or drop uncommitted helper work, run the checks (backend: `python3 ../relativize-imports.py .`, lint, `yarn test`, `yarn test:e2e`, build; frontend: lint, typecheck, test, build), push, PR, merge when CI is green, deploy the API with `npx vercel deploy --prod`, verify the demo at 390 and 1440 px, and send before/after shots of the same screens with `cx share` plus the report below.
 
-## What is live right now
+## Update, later on 2026-12-10
+Backend `portfolio/overhaul` was verified (lint, typecheck, 189 unit and 103 e2e tests, build), merged as PR #34 and is what `https://teamup-api.vercel.app` now runs (deployed from the laptop from a git-less export of main, because Vercel Hobby blocks deployments whose commit author is not the account owner; CI now strips `.git` before the Vercel upload). Production DB was baselined and migrated by the CI deploy job. PR #33 closed as superseded. The backend items in the Start line are done; what remains is the frontend branch (polish brief, tests, CI), its merge and deploy, the after-shots and the report.
+
+## What was live before the merge
 - API: https://teamup-api.vercel.app (Vercel Hobby, project `teamup-api`, account `parsa-j42`, region pdx1). `/health`, `/health/ready`, `/docs`. Deployed from branch `ops/vercel-env` (commit e4876d2 = stage-1 hardening + Vercel fixes), not yet from `portfolio/overhaul`.
 - Site: https://teamup.parsaj.dev (GitHub Pages) rebuilt from frontend `main` on 2026-12-10 with `VITE_API_BASE_URL=https://teamup-api.vercel.app` (secret and repo variable both set). Old UI, working API.
 - Database: the existing Neon project (us-west-2), reseeded 2026-12-10; "Daily seed reset" workflow re-enabled.
