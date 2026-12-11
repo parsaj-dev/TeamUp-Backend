@@ -1,6 +1,6 @@
 # TeamUp handoff (backend + frontend), 2026-12-11 (second session)
 
-**Start:** Everything through 2026-12-11 is merged and live (backend PR #39, frontend PRs #55, #56 and #57 on top of the 2026-12-10 work). Next, in this order: (1) Parsa to replace the Groq API key: production recommendations are served by the rule-based fallback (`x-recommendations-source: rules`) because every model call fails, and the local `.env` key gets 401 "Invalid API Key" from Groq; new key from https://console.groq.com/keys, then `vercel env rm GROQ_API_KEY production` / `vercel env add GROQ_API_KEY production` and redeploy; (2) his call on whether visitors with no saved choice should always open dark (see the theme section below).
+**Start:** Everything through 2026-12-11 is merged and live (backend PRs #39 and #40, frontend PRs #55, #56 and #57 on top of the 2026-12-10 work). Open: Parsa's call on whether visitors with no saved theme choice should always open dark (see the theme section below); left as built until he answers.
 
 ## What is live
 - Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 6c6a4c2). Deploys on push to main after lint, typecheck, unit tests and build pass.
@@ -15,7 +15,7 @@
 - Live click-through at 1440x900 and 390x844 with screenshots in `../shots/after-live/`. Try Demo is visible on phones.
 
 ## Known issues
-- Recommendations come from the rule-based ranking, not the LLM, until the Groq key is replaced (see Start). Vercel logs show no app-level log lines for these requests, only the request line, so the failure reason was inferred from the response time and the local key, not read from production logs.
+- Recommendations: fixed 2026-12-11. Production serves LLM answers (`x-recommendations-source: llm`), cached in Upstash Redis; the rule-based ranking remains as the fallback.
 - Dark scheme: pages, one modal (Edit Skills), the account menu, the phone drawer, sign-in form errors and CapCon were checked in dark; other modals, sign-up errors and the date picker were not. The axe e2e check runs in light only.
 - Deep links (`/discover`, `/project/<id>`) return HTTP 404 from GitHub Pages before the SPA takes over through 404.html; pages render, link previews and crawlers see 404.
 - `GET /projects` ignores `status`; Discover filters status client-side.
@@ -27,8 +27,8 @@
 - Vercel needs `src/main.ts` to import `NestFactory` itself and does not resolve tsconfig path aliases: code under `src/` uses relative imports (ESLint enforces it; `/home/user/Programming/teamup/relativize-imports.py` rewrites them).
 
 ## Left for Parsa
-- Vercel token: the CI deploy still succeeded on 2026-12-11 (run 48749889166), so the token in GitHub secrets was valid then; if a deploy starts skipping, create one at https://vercel.com/account/tokens, then `gh secret set VERCEL_TOKEN -R parsaj-dev/TeamUp-Backend`. Optional: 2FA on Vercel.
-- Optional free Upstash Redis (no card): add its `rediss://` URL as `REDIS_URL` in Vercel; without it the API uses the in-memory cache, so do not claim Redis in production until then.
+- Vercel token: a 30-day token created 2026-12-11 is in keyvault as `vercel_token` (also what the CLI steps here used); CI deploys succeeded with the GitHub secret on 2026-12-11 (run 48756709816). It expires around 2027-01-10: renew at https://vercel.com/account/tokens, then `gh secret set VERCEL_TOKEN -R parsaj-dev/TeamUp-Backend` and `keyvault set vercel_token`.
+- Redis: live. `REDIS_URL` in Vercel production points at Upstash (keyvault `upstash_redis_url`, shared with Natural Queries); `/health/ready` reports `redis: up`.
 - DNS (not touched): `api.teamup.parsaj.dev` still has `A 35.212.166.11` (dead VM). Delete it, or make it `CNAME api.teamup -> cname.vercel-dns.com` (DNS only) and run `vercel domains add api.teamup.parsaj.dev teamup-api`. `teamup.parsaj.dev` stays `CNAME -> parsaj-dev.github.io`, DNS only.
 - The GCP e2-micro VM is still running on a card-backed account and does nothing: delete it in the GCP console.
 
@@ -63,3 +63,6 @@ Parsa asked for a visible header toggle, better dark buttons, and dark as the de
 
 ## Header logo (2026-12-11, frontend PR #57)
 Parsa asked for a smaller navbar logo. Height 57 -> 40 in `NavBar.tsx`; logo, nav items, theme toggle and burger share the same vertical centre at 1440 and 390 (measured on the live site). On phones the demo pill, theme toggle and burger are one group at the right edge. He approved the backgrounds ("the backgrounds are good").
+
+## Groq key, models and Redis cache (2026-12-11, backend PR #40)
+Parsa approved finishing the Groq/Vercel/Redis work. `GROQ_API_KEY` in Vercel production was overwritten from keyvault `groq` (`vercel env add GROQ_API_KEY production --sensitive --force`, value piped from `keyvault run`; `vercel env rm` refuses without a human). Groq had retired `llama-3.3-70b-versatile` and `qwen/qwen3-32b` (404), so the default chain is now `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`. Verified live after the CI deploy of d2b4fee: first call `x-cache: MISS`, `x-recommendations-source: llm` (3.0 s), next two `HIT` (0.3 s); key `rec:<demo user id>` present in Upstash with a 6 h TTL. If recommendations go back to `rules`, check Groq's model list first (`GET /openai/v1/models`).
