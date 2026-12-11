@@ -7,9 +7,9 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { RecommendationsService } from './recommendations.service';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { RecommendedProjectDto } from './dto/recommendations.dto';
 
 @ApiTags('recommendations')

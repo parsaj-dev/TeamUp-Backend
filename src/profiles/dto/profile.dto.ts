@@ -9,9 +9,9 @@ import {
   IsNotEmpty,
   ArrayMinSize,
 } from 'class-validator';
-import { SkillDto } from '@skills/dto/skill.dto';
-import { InterestDto } from '@interests/dto/interest.dto';
-import { WorkExperienceDto } from '@work-experiences/dto/work-experience.dto';
+import { SkillDto } from '../../skills/dto/skill.dto';
+import { InterestDto } from '../../interests/dto/interest.dto';
+import { WorkExperienceDto } from '../../work-experiences/dto/work-experience.dto';
 
 // Base DTO for profile data
 export class BaseProfileDto {

@@ -24,13 +24,13 @@ import {
   UpdateMilestoneDto,
   MilestoneDto,
 } from './dto/milestone.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Milestone } from './milestone.entity';
-import { TaskDto } from '@tasks/dto/task.dto';
-import { Task } from '@tasks/task.entity';
-import { UserDto } from '@users/dto/user.dto';
+import { TaskDto } from '../tasks/dto/task.dto';
+import { Task } from '../tasks/task.entity';
+import { UserDto } from '../users/dto/user.dto';
 
 @ApiTags('projects')
 @ApiBearerAuth()

@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsUUID, IsEnum, IsNotEmpty } from 'class-validator';
-import { ProjectRole } from '@common/enums/project-role.enum';
-import { EmbeddedUserDto } from '@users/dto/user.dto';
+import { ProjectRole } from '../../common/enums/project-role.enum';
+import { EmbeddedUserDto } from '../../users/dto/user.dto';
 import { Type } from 'class-transformer';
 
 // DTO for adding a member to a project

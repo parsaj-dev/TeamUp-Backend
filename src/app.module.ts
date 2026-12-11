@@ -13,33 +13,33 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
 // --- Import ALL Entities ---
-import { User } from '@users/user.entity';
-import { UserProfile } from '@profiles/profile.entity';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { Project } from '@projects/project.entity';
-import { ProjectMembership } from '@projects/project-membership.entity';
-import { Milestone } from '@milestones/milestone.entity';
-import { Task } from '@tasks/task.entity';
-import { Application } from '@applications/application.entity';
-import { Bookmark } from '@bookmarks/bookmark.entity';
+import { User } from './users/user.entity';
+import { UserProfile } from './profiles/profile.entity';
+import { Skill } from './skills/skill.entity';
+import { Interest } from './interests/interest.entity';
+import { WorkExperience } from './work-experiences/work-experience.entity';
+import { Project } from './projects/project.entity';
+import { ProjectMembership } from './projects/project-membership.entity';
+import { Milestone } from './milestones/milestone.entity';
+import { Task } from './tasks/task.entity';
+import { Application } from './applications/application.entity';
+import { Bookmark } from './bookmarks/bookmark.entity';
 
 // --- Import ALL Feature Modules ---
-import { AuthModule } from '@auth/auth.module';
-import { UserModule } from '@users/user.module';
-import { ProfileModule } from '@profiles/profile.module';
-import { SkillModule } from '@skills/skill.module';
-import { InterestModule } from '@interests/interest.module';
-import { WorkExperienceModule } from '@work-experiences/work-experience.module';
-import { ProjectModule } from '@projects/project.module';
-import { MilestoneModule } from '@milestones/milestone.module';
-import { TaskModule } from '@tasks/task.module';
-import { ApplicationModule } from '@applications/application.module';
-import { BookmarkModule } from '@bookmarks/bookmark.module';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
-import { PortfolioProjectModule } from '@portfolio-projects/portfolio-project.module';
-import { RecommendationsModule } from '@/recommendations/recommendations.module';
+import { AuthModule } from './auth/auth.module';
+import { UserModule } from './users/user.module';
+import { ProfileModule } from './profiles/profile.module';
+import { SkillModule } from './skills/skill.module';
+import { InterestModule } from './interests/interest.module';
+import { WorkExperienceModule } from './work-experiences/work-experience.module';
+import { ProjectModule } from './projects/project.module';
+import { MilestoneModule } from './milestones/milestone.module';
+import { TaskModule } from './tasks/task.module';
+import { ApplicationModule } from './applications/application.module';
+import { BookmarkModule } from './bookmarks/bookmark.module';
+import { PortfolioProject } from './portfolio-projects/portfolio-project.entity';
+import { PortfolioProjectModule } from './portfolio-projects/portfolio-project.module';
+import { RecommendationsModule } from './recommendations/recommendations.module';
 
 @Module({
   imports: [

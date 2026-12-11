@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SkillService } from './skill.service';
 import { Skill } from './skill.entity';
-import { SkillsController } from '@skills/skill.controller';
+import { SkillsController } from './skill.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Skill])],

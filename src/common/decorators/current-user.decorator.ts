@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { User } from '@users/user.entity'; // Adjust path
+import { User } from '../../users/user.entity'; // Adjust path
 import { Request } from 'express';
 
 /**

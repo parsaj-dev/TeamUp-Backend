@@ -10,7 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager, Not } from 'typeorm';
 import { Milestone } from './milestone.entity';
 import { CreateMilestoneDto, UpdateMilestoneDto } from './dto/milestone.dto';
-import { ProjectService } from '@projects/project.service';
+import { ProjectService } from '../projects/project.service';
 
 @Injectable()
 export class MilestoneService {

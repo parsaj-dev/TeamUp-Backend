@@ -6,21 +6,21 @@ import { INestApplicationContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DatabaseConnection } from './health/database-connection';
 
-import { User } from '@users/user.entity';
-import { UserProfile } from '@profiles/profile.entity';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
-import { Project } from '@projects/project.entity';
-import { ProjectMembership } from '@projects/project-membership.entity';
-import { Milestone } from '@milestones/milestone.entity';
-import { Task } from '@tasks/task.entity';
-import { Application } from '@applications/application.entity';
-import { Bookmark } from '@bookmarks/bookmark.entity';
-import { ApplicationStatus } from '@common/enums/application-status.enum';
-import { ProjectRole } from '@common/enums/project-role.enum';
-import { TaskStatus } from '@common/enums/task-status.enum';
+import { User } from './users/user.entity';
+import { UserProfile } from './profiles/profile.entity';
+import { Skill } from './skills/skill.entity';
+import { Interest } from './interests/interest.entity';
+import { WorkExperience } from './work-experiences/work-experience.entity';
+import { PortfolioProject } from './portfolio-projects/portfolio-project.entity';
+import { Project } from './projects/project.entity';
+import { ProjectMembership } from './projects/project-membership.entity';
+import { Milestone } from './milestones/milestone.entity';
+import { Task } from './tasks/task.entity';
+import { Application } from './applications/application.entity';
+import { Bookmark } from './bookmarks/bookmark.entity';
+import { ApplicationStatus } from './common/enums/application-status.enum';
+import { ProjectRole } from './common/enums/project-role.enum';
+import { TaskStatus } from './common/enums/task-status.enum';
 
 // ===========================================================================
 // Curated demo dataset for TeamUp - a SAIT student collaboration platform.

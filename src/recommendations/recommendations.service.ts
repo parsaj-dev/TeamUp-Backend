@@ -1,12 +1,12 @@
 import { Injectable, Logger, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { UserService } from '@users/user.service';
-import { ProfileService } from '@profiles/profile.service';
-import { ProjectService } from '@projects/project.service';
-import { User } from '@users/user.entity';
-import { Project } from '@projects/project.entity';
+import { UserService } from '../users/user.service';
+import { ProfileService } from '../profiles/profile.service';
+import { ProjectService } from '../projects/project.service';
+import { User } from '../users/user.entity';
+import { Project } from '../projects/project.entity';
 import { RecommendedProjectDto } from './dto/recommendations.dto';
-import { ProjectDto } from '@projects/dto/project.dto';
+import { ProjectDto } from '../projects/dto/project.dto';
 
 // Expected structure for a single recommendation from the LLM.
 interface LlmRecommendation {

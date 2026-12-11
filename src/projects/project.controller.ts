@@ -32,12 +32,12 @@ import {
   UpdateMemberRoleDto,
   ProjectMemberDto,
 } from './dto/project-membership.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
-import { ApplicationService } from '@applications/application.service';
-import { InviteUserDto } from '@applications/dto/invite-user.dto';
-import { ApplicationDto } from '@applications/dto/application.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
+import { ApplicationService } from '../applications/application.service';
+import { InviteUserDto } from '../applications/dto/invite-user.dto';
+import { ApplicationDto } from '../applications/dto/application.dto';
 
 @ApiTags('projects')
 @Controller('projects')

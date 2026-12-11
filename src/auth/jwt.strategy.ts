@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { passportJwtSecret } from 'jwks-rsa';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { UserService } from '@users/user.service';
-import { User } from '@users/user.entity';
+import { UserService } from '../users/user.service';
+import { User } from '../users/user.entity';
 
 interface CognitoIdClaims {
   sub?: string;

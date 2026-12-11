@@ -25,12 +25,12 @@ import {
   AssignTaskDto,
   TaskDto,
 } from './dto/task.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Task } from './task.entity';
 // import { OmitType } from '@nestjs/swagger'; // For mapping assignee
-import { UserDto } from '@users/dto/user.dto'; // For mapping assignee
+import { UserDto } from '../users/dto/user.dto'; // For mapping assignee
 
 @ApiTags('projects') // Group under projects
 @ApiBearerAuth()

@@ -16,12 +16,12 @@ import {
   FindApplicationsQueryDto,
 } from './dto/application.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
-import { User } from '@users/user.entity';
-import { ProjectService } from '@projects/project.service';
-import { ProjectMembership } from '@projects/project-membership.entity';
-import { ProjectRole } from '@common/enums/project-role.enum';
-import { ApplicationStatus } from '@common/enums/application-status.enum';
-import { UserService } from '@users/user.service';
+import { User } from '../users/user.entity';
+import { ProjectService } from '../projects/project.service';
+import { ProjectMembership } from '../projects/project-membership.entity';
+import { ProjectRole } from '../common/enums/project-role.enum';
+import { ApplicationStatus } from '../common/enums/application-status.enum';
+import { UserService } from '../users/user.service';
 
 @Injectable()
 export class ApplicationService {

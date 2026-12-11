@@ -18,8 +18,8 @@ import {
 } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { UserDto, SimpleUserDto } from './dto/user.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from './user.entity';
 
 @ApiTags('users')

@@ -2,11 +2,11 @@ import {
   Entity, Column, PrimaryGeneratedColumn, UpdateDateColumn, OneToOne,
   JoinColumn, ManyToMany, JoinTable, OneToMany,
 } from 'typeorm';
-import { User } from '@users/user.entity';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
+import { User } from '../users/user.entity';
+import { Skill } from '../skills/skill.entity';
+import { Interest } from '../interests/interest.entity';
+import { WorkExperience } from '../work-experiences/work-experience.entity';
+import { PortfolioProject } from '../portfolio-projects/portfolio-project.entity';
 
 @Entity('user_profiles')
 export class UserProfile {

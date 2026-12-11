@@ -8,12 +8,12 @@ import {
   OneToOne,
   OneToMany,
 } from 'typeorm';
-import { UserProfile } from '@profiles/profile.entity';
-import { Project } from '@projects/project.entity';
-import { ProjectMembership } from '@projects/project-membership.entity';
-import { Task } from '@tasks/task.entity';
-import { Application } from '@applications/application.entity';
-import { Bookmark } from '@bookmarks/bookmark.entity';
+import { UserProfile } from '../profiles/profile.entity';
+import { Project } from '../projects/project.entity';
+import { ProjectMembership } from '../projects/project-membership.entity';
+import { Task } from '../tasks/task.entity';
+import { Application } from '../applications/application.entity';
+import { Bookmark } from '../bookmarks/bookmark.entity';
 
 @Entity('users') // Specify table name for clarity
 export class User {

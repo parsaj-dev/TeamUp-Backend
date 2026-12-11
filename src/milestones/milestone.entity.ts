@@ -7,8 +7,8 @@ import {
   OneToMany,
   CreateDateColumn,
 } from 'typeorm';
-import { Project } from '@projects/project.entity';
-import { Task } from '@tasks/task.entity';
+import { Project } from '../projects/project.entity';
+import { Task } from '../tasks/task.entity';
 
 @Entity('milestones')
 export class Milestone {

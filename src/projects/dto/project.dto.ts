@@ -14,9 +14,9 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { EmbeddedUserDto } from '@users/dto/user.dto';
+import { EmbeddedUserDto } from '../../users/dto/user.dto';
 import { ProjectMemberDto } from './project-membership.dto';
-import { MilestoneDto } from '@milestones/dto/milestone.dto';
+import { MilestoneDto } from '../../milestones/dto/milestone.dto';
 
 // --- DTO for Milestone data within CreateProjectDto ---
 class CreateMilestoneInputDto {

@@ -3,10 +3,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TaskService } from './task.service';
 import { TaskController } from './task.controller';
 import { Task } from './task.entity';
-import { AuthModule } from '@auth/auth.module';
-import { MilestoneModule } from '@milestones/milestone.module'; // Import MilestoneModule
-import { UserModule } from '@users/user.module'; // Import UserModule
-import { ProjectModule } from '@projects/project.module'; // Import ProjectModule
+import { AuthModule } from '../auth/auth.module';
+import { MilestoneModule } from '../milestones/milestone.module'; // Import MilestoneModule
+import { UserModule } from '../users/user.module'; // Import UserModule
+import { ProjectModule } from '../projects/project.module'; // Import ProjectModule
 
 @Module({
   imports: [

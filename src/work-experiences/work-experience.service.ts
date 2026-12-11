@@ -12,7 +12,7 @@ import {
   CreateWorkExperienceDto,
   UpdateWorkExperienceDto,
 } from './dto/work-experience.dto';
-// import { UserProfile } from '@profiles/profile.entity'; // Needed for type checking
+// import { UserProfile } from '../profiles/profile.entity'; // Needed for type checking
 
 @Injectable()
 export class WorkExperienceService {

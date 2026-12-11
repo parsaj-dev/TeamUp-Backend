@@ -9,10 +9,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task } from './task.entity';
 import { CreateTaskDto, UpdateTaskDto, AssignTaskDto } from './dto/task.dto';
-import { MilestoneService } from '@milestones/milestone.service'; // To check milestone access
-import { UserService } from '@users/user.service'; // To validate assignee exists
-import { ProjectService } from '@projects/project.service'; // To check project membership for assignee
-import { User } from '@users/user.entity';
+import { MilestoneService } from '../milestones/milestone.service'; // To check milestone access
+import { UserService } from '../users/user.service'; // To validate assignee exists
+import { ProjectService } from '../projects/project.service'; // To check project membership for assignee
+import { User } from '../users/user.entity';
 
 interface TaskScope {
   projectId: string;

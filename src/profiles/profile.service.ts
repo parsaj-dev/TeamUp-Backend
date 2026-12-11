@@ -14,18 +14,18 @@ import {
   CompleteSignupProfileDto,
   UserProfileDto,
 } from './dto/profile.dto';
-import { UserService } from '@users/user.service';
-import { SkillService } from '@skills/skill.service';
-import { InterestService } from '@interests/interest.service';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { SkillDto } from '@skills/dto/skill.dto';
-import { InterestDto } from '@interests/dto/interest.dto';
-import { WorkExperienceDto } from '@work-experiences/dto/work-experience.dto';
-import { User } from '@users/user.entity';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
-import { PortfolioProjectDto } from '@portfolio-projects/dto/portfolio-project.dto';
+import { UserService } from '../users/user.service';
+import { SkillService } from '../skills/skill.service';
+import { InterestService } from '../interests/interest.service';
+import { Skill } from '../skills/skill.entity';
+import { Interest } from '../interests/interest.entity';
+import { WorkExperience } from '../work-experiences/work-experience.entity';
+import { SkillDto } from '../skills/dto/skill.dto';
+import { InterestDto } from '../interests/dto/interest.dto';
+import { WorkExperienceDto } from '../work-experiences/dto/work-experience.dto';
+import { User } from '../users/user.entity';
+import { PortfolioProject } from '../portfolio-projects/portfolio-project.entity';
+import { PortfolioProjectDto } from '../portfolio-projects/dto/portfolio-project.dto';
 
 @Injectable()
 export class ProfileService {

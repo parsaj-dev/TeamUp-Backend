@@ -11,8 +11,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, QueryFailedError } from 'typeorm';
 import { User } from './user.entity';
 import { CreateOrUpdateUserDto, UserDto, SimpleUserDto } from './dto/user.dto';
-import { UserProfile } from '@profiles/profile.entity';
-import { ProfileService } from '@profiles/profile.service';
+import { UserProfile } from '../profiles/profile.entity';
+import { ProfileService } from '../profiles/profile.service';
 
 interface PostgresError extends Error {
   code: string;

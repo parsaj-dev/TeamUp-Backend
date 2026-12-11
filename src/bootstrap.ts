@@ -18,6 +18,12 @@ export async function createApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
+  return configureApp(app);
+}
+
+export function configureApp(
+  app: NestExpressApplication,
+): NestExpressApplication {
   app.useLogger(app.get(Logger));
   const config = app.get(ConfigService);
 

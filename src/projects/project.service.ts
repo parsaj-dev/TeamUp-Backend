@@ -21,14 +21,14 @@ import {
   UpdateMemberRoleDto,
   ProjectMemberDto,
 } from './dto/project-membership.dto';
-import { User } from '@users/user.entity';
-import { ProjectRole } from '@common/enums/project-role.enum';
-import { UserService } from '@users/user.service';
-import { EmbeddedUserDto } from '@users/dto/user.dto'; // For mapping
-import { Milestone } from '@milestones/milestone.entity'; // For mapping
-import { Task } from '@tasks/task.entity'; // For mapping
-import { MilestoneDto } from '@milestones/dto/milestone.dto'; // For mapping
-import { TaskDto } from '@tasks/dto/task.dto'; // For mapping
+import { User } from '../users/user.entity';
+import { ProjectRole } from '../common/enums/project-role.enum';
+import { UserService } from '../users/user.service';
+import { EmbeddedUserDto } from '../users/dto/user.dto'; // For mapping
+import { Milestone } from '../milestones/milestone.entity'; // For mapping
+import { Task } from '../tasks/task.entity'; // For mapping
+import { MilestoneDto } from '../milestones/dto/milestone.dto'; // For mapping
+import { TaskDto } from '../tasks/dto/task.dto'; // For mapping
 // import { OmitType } from '@nestjs/swagger'; // For mapping
 
 @Injectable()

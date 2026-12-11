@@ -8,8 +8,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, QueryFailedError } from 'typeorm';
 import { Bookmark } from './bookmark.entity';
-import { User } from '@users/user.entity';
-import { ProjectService } from '@projects/project.service'; // To check project exists
+import { User } from '../users/user.entity';
+import { ProjectService } from '../projects/project.service'; // To check project exists
 
 @Injectable()
 export class BookmarkService {

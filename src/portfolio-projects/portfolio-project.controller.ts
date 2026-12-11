@@ -28,10 +28,10 @@ import {
   UpdatePortfolioProjectDto,
   PortfolioProjectDto,
 } from './dto/portfolio-project.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
-import { ProfileService } from '@profiles/profile.service'; // To get profile ID
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
+import { ProfileService } from '../profiles/profile.service'; // To get profile ID
 import { PortfolioProject } from './portfolio-project.entity';
 
 @ApiTags('profiles') // Group under profiles

@@ -5,7 +5,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { UserProfile } from '@profiles/profile.entity'; // Adjust path
+import { UserProfile } from '../profiles/profile.entity'; // Adjust path
 
 @Entity('work_experiences')
 export class WorkExperience {
