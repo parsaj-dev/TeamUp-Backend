@@ -33,13 +33,23 @@ import { RecommendationsModule } from '@/recommendations/recommendations.module'
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      // Tests set every variable themselves and must never pick up a developer's .env.
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
       validate: validateEnvironment,
     }),
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: httpLogging,
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          ttl: config.get<number>('THROTTLE_TTL_MS') ?? 60_000,
+          limit: config.get<number>('THROTTLE_LIMIT') ?? 120,
+        },
+      ],
+    }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule], // Import ConfigModule here as well
       useFactory: (configService: ConfigService) => ({

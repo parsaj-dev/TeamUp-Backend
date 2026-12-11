@@ -69,6 +69,7 @@ export class UserService {
   async findOneMapped(
       userId: string,
       includeProfile: boolean = false,
+      includePrivate: boolean = false,
   ): Promise<UserDto> {
     const relationsToLoad = includeProfile
         ? [
@@ -83,14 +84,16 @@ export class UserService {
 
     const userDto: UserDto = {
       id: user.id,
-      cognitoSub: user.cognitoSub,
-      email: user.email,
+      // Email and Cognito sub are only returned to the user themselves.
+      ...(includePrivate
+        ? { cognitoSub: user.cognitoSub, email: user.email }
+        : {}),
       firstName: user.firstName,
       lastName: user.lastName,
       preferredUsername: user.preferredUsername,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
-    };
+    } as UserDto;
 
     if (includeProfile && user.profile) {
       userDto.profile = this.profileService.mapProfileToDto(user.profile);

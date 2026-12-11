@@ -36,6 +36,11 @@ export function validateEnvironment(env: Record<string, string | undefined>) {
   if (!['development', 'test', 'production'].includes(nodeEnv)) {
     errors.push('NODE_ENV must be development, test, or production');
   }
+  for (const key of ['THROTTLE_TTL_MS', 'THROTTLE_LIMIT'] as const) {
+    if (env[key] && !/^[1-9]\d*$/.test(env[key])) {
+      errors.push(`${key} must be a positive integer`);
+    }
+  }
   for (const key of ['DB_PORT', 'PORT'] as const) {
     const value = env[key];
     if (
@@ -79,5 +84,7 @@ export function validateEnvironment(env: Record<string, string | undefined>) {
     DB_PORT: Number(env.DB_PORT),
     PORT: Number(env.PORT || '3000'),
     DB_SSL: env.DB_SSL === 'true',
+    ...(env.THROTTLE_TTL_MS && { THROTTLE_TTL_MS: Number(env.THROTTLE_TTL_MS) }),
+    ...(env.THROTTLE_LIMIT && { THROTTLE_LIMIT: Number(env.THROTTLE_LIMIT) }),
   };
 }

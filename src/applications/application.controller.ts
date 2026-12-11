@@ -161,11 +161,10 @@ export class ApplicationController {
       updateStatusDto,
       user.id,
     );
-    const updatedApp = await this.applicationService.findOne(
-      application.id,
-      user.id,
-    );
-    return this.mapApplicationToDto(updatedApp);
+    // The service returns the saved entity with its relations loaded. Re-reading it
+    // through findOne would apply the view rules to the *new* status, which hides
+    // decided applications from the owner and turned a successful accept into a 403.
+    return this.mapApplicationToDto(application);
   }
 
   // --- DTO Mapping Helper ---

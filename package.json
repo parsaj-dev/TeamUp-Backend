@@ -65,6 +65,7 @@
     "@types/node": "^22.14.1",
     "@types/passport": "^0",
     "@types/passport-jwt": "^4.0.1",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.2",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
@@ -93,10 +94,44 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": [
+        "ts-jest",
+        {
+          "tsconfig": "<rootDir>/../tsconfig.json"
+        }
+      ]
     },
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/$1",
+      "^@applications/(.*)$": "<rootDir>/applications/$1",
+      "^@auth/(.*)$": "<rootDir>/auth/$1",
+      "^@bookmarks/(.*)$": "<rootDir>/bookmarks/$1",
+      "^@common/(.*)$": "<rootDir>/common/$1",
+      "^@interests/(.*)$": "<rootDir>/interests/$1",
+      "^@milestones/(.*)$": "<rootDir>/milestones/$1",
+      "^@profiles/(.*)$": "<rootDir>/profiles/$1",
+      "^@projects/(.*)$": "<rootDir>/projects/$1",
+      "^@skills/(.*)$": "<rootDir>/skills/$1",
+      "^@tasks/(.*)$": "<rootDir>/tasks/$1",
+      "^@users/(.*)$": "<rootDir>/users/$1",
+      "^@work-experiences/(.*)$": "<rootDir>/work-experiences/$1",
+      "^@portfolio-projects/(.*)$": "<rootDir>/portfolio-projects/$1",
+      "^@tests/(.*)$": "<rootDir>/../test/$1"
+    },
+    "setupFiles": [
+      "<rootDir>/../test/helpers/silence-logger.ts"
+    ],
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.ts",
+      "!**/*.spec.ts",
+      "!**/*.module.ts",
+      "!**/*.entity.ts",
+      "!**/dto/**",
+      "!main.ts",
+      "!seed.ts",
+      "!migrations/**",
+      "!database/baseline.ts",
+      "!database/data-source.ts"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"

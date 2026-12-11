@@ -161,12 +161,12 @@ export class ProjectService {
     if (skill) {
       // Simple check if skill exists in the comma-separated array (case-insensitive)
       // This works reasonably well for simple-array but might need optimization for large datasets
-      query.andWhere('LOWER(project.requiredSkills::text) LIKE LOWER(:skillPattern)', { skillPattern: `%${skill}%` });
+      query.andWhere('LOWER(project.requiredSkills) LIKE LOWER(:skillPattern)', { skillPattern: `%${skill}%` });
     }
 
     // Updated tag filter (case-insensitive array check)
     if (tag) {
-      query.andWhere('LOWER(project.tags::text) LIKE LOWER(:tagPattern)', { tagPattern: `%${tag}%` });
+      query.andWhere('LOWER(project.tags) LIKE LOWER(:tagPattern)', { tagPattern: `%${tag}%` });
     }
 
     // --- ADDED: Filter by mentorRequest ---
@@ -492,7 +492,6 @@ export class ProjectService {
     const ownerDto: EmbeddedUserDto | null = project.owner
       ? {
           id: project.owner.id,
-          email: project.owner.email,
           firstName: project.owner.firstName,
           lastName: project.owner.lastName,
           preferredUsername: project.owner.preferredUsername,
@@ -534,7 +533,6 @@ export class ProjectService {
     const userDto: EmbeddedUserDto | null = membership.user
       ? {
           id: membership.user.id,
-          email: membership.user.email,
           firstName: membership.user.firstName,
           lastName: membership.user.lastName,
           preferredUsername: membership.user.preferredUsername,
@@ -571,7 +569,6 @@ export class ProjectService {
     const assigneeDto: EmbeddedUserDto | null = task.assignee
       ? {
           id: task.assignee.id,
-          email: task.assignee.email,
           firstName: task.assignee.firstName,
           lastName: task.assignee.lastName,
           preferredUsername: task.assignee.preferredUsername,

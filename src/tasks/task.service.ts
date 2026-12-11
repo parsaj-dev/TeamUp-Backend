@@ -157,6 +157,9 @@ export class TaskService {
     // Ensure assigneeId is correctly set if assignee object was determined
     if (assignee !== undefined) {
       task.assigneeId = assignee ? assignee.id : null;
+      // The loaded relation object wins over the FK on save, so keep them in step
+      // (otherwise unassigning silently kept the previous assignee).
+      task.assignee = assignee;
     }
 
     try {

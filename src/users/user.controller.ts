@@ -86,7 +86,7 @@ export class UserController {
   @ApiResponse({ status: 404, description: 'User or Profile not found' })
   async getCurrentUser(@CurrentUser() user: User): Promise<UserDto> {
     try {
-      return await this.userService.findOneMapped(user.id, true);
+      return await this.userService.findOneMapped(user.id, true, true);
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;

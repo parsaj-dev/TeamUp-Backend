@@ -30,7 +30,7 @@ import { User } from '@users/user.entity';
 import { Milestone } from './milestone.entity';
 import { TaskDto } from '@tasks/dto/task.dto';
 import { Task } from '@tasks/task.entity';
-import { UserDto } from '@users/dto/user.dto';
+import { EmbeddedUserDto } from '@users/dto/user.dto';
 
 @ApiTags('projects')
 @ApiBearerAuth()
@@ -254,11 +254,10 @@ export class MilestoneController {
 
   // --- DTO Mapping Helper for Task ---
   private mapTaskToDto(task: Task): TaskDto {
-    const assigneeDto: Omit<UserDto, 'cognitoSub' | 'profile'> | null =
+    const assigneeDto: EmbeddedUserDto | null =
       task.assignee
         ? {
             id: task.assignee.id,
-            email: task.assignee.email, // Keep email if needed, otherwise remove
             firstName: task.assignee.firstName,
             lastName: task.assignee.lastName,
             preferredUsername: task.assignee.preferredUsername,

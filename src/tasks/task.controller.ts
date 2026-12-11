@@ -30,7 +30,7 @@ import { CurrentUser } from '@common/decorators/current-user.decorator';
 import { User } from '@users/user.entity';
 import { Task } from './task.entity';
 // import { OmitType } from '@nestjs/swagger'; // For mapping assignee
-import { UserDto } from '@users/dto/user.dto'; // For mapping assignee
+import { EmbeddedUserDto } from '@users/dto/user.dto';
 
 @ApiTags('projects') // Group under projects
 @ApiBearerAuth()
@@ -239,11 +239,10 @@ export class TaskController {
 
   // --- DTO Mapping Helper ---
   private mapTaskToDto(task: Task): TaskDto {
-    const assigneeDto: Omit<UserDto, 'cognitoSub' | 'profile'> | null =
+    const assigneeDto: EmbeddedUserDto | null =
       task.assignee
         ? {
             id: task.assignee.id,
-            email: task.assignee.email,
             firstName: task.assignee.firstName,
             lastName: task.assignee.lastName,
             preferredUsername: task.assignee.preferredUsername,

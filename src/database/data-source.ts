@@ -3,7 +3,7 @@ import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
 import { entities } from './entities';
 
-loadEnv({ quiet: true });
+if (process.env.NODE_ENV !== 'test') loadEnv({ quiet: true });
 
 /**
  * DataSource used by the TypeORM CLI (migration:*), the baseline script and

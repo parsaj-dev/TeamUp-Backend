@@ -37,15 +37,23 @@ const PROVIDER_DEFAULTS: Record<LlmProvider, { baseUrl: string; models: string[]
 
 // Reasoning models need reasoning_format set when JSON mode is on, and the
 // param is invalid for non-reasoning models, so we only send it for these.
+// Per-attempt cap so one hung provider cannot eat the whole request budget.
+const LLM_TIMEOUT_MS = 8_000;
+
 const REASONING_MODEL_PATTERN = /gpt-oss|qwen3|deepseek-r1/i;
+
+interface ChainEntry {
+  provider: LlmProvider;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+}
 
 @Injectable()
 export class RecommendationsService {
   private readonly logger = new Logger(RecommendationsService.name);
-  private readonly provider: LlmProvider;
-  private readonly baseUrl: string;
-  private readonly models: string[];
-  private readonly apiKey: string;
+  /** Ordered attempts: the configured provider's models, then the other provider's (if it has a key). */
+  private readonly chain: ChainEntry[];
 
   constructor(
     private readonly configService: ConfigService,
@@ -54,25 +62,40 @@ export class RecommendationsService {
     private readonly projectService: ProjectService,
   ) {
     const configured = (this.configService.get<string>('LLM_PROVIDER') ?? 'groq').toLowerCase();
-    this.provider = configured in PROVIDER_DEFAULTS ? (configured as LlmProvider) : 'groq';
-    const defaults = PROVIDER_DEFAULTS[this.provider];
-
-    this.baseUrl = defaults.baseUrl;
+    const primary: LlmProvider = configured in PROVIDER_DEFAULTS ? (configured as LlmProvider) : 'groq';
+    const secondary: LlmProvider = primary === 'groq' ? 'gemini' : 'groq';
     const override = this.configService.get<string>('LLM_MODEL');
-    this.models = override
-      ? override.split(',').map(m => m.trim()).filter(Boolean)
-      : defaults.models;
-    this.apiKey = this.configService.get<string>(defaults.apiKeyEnv) ?? '';
 
-    if (!this.apiKey) {
-      this.logger.error(`${defaults.apiKeyEnv} is not configured. Recommendations will not work.`);
+    this.chain = [];
+    for (const provider of [primary, secondary]) {
+      const defaults = PROVIDER_DEFAULTS[provider];
+      const apiKey = this.configService.get<string>(defaults.apiKeyEnv) ?? '';
+      if (!apiKey) {
+        if (provider === primary) {
+          this.logger.error(`${defaults.apiKeyEnv} is not configured for the primary provider.`);
+        }
+        continue;
+      }
+      // LLM_MODEL applies to the primary provider only; model names are provider specific.
+      const models =
+        provider === primary && override
+          ? override.split(',').map(m => m.trim()).filter(Boolean)
+          : defaults.models;
+      for (const model of models) {
+        this.chain.push({ provider, baseUrl: defaults.baseUrl, apiKey, model });
+      }
     }
-    this.logger.log(`Recommendations LLM: provider=${this.provider} models=[${this.models.join(', ')}]`);
+    if (this.chain.length === 0) {
+      this.logger.error('No LLM provider is configured. Recommendations will not work.');
+    }
+    this.logger.log(
+      `Recommendations LLM chain: [${this.chain.map(c => `${c.provider}:${c.model}`).join(', ')}]`,
+    );
   }
 
   async getProjectRecommendations(user: User): Promise<RecommendedProjectDto[]> {
-    if (!this.apiKey) {
-      this.logger.warn('LLM API key not configured, returning empty recommendations.');
+    if (this.chain.length === 0) {
+      this.logger.warn('No LLM provider configured, returning empty recommendations.');
       return [];
     }
 
@@ -149,13 +172,26 @@ export class RecommendationsService {
     // rather than failing the Discover page with a 500.
     let recommendations: LlmRecommendation[];
     try {
-      this.logger.log(`Requesting recommendations from ${this.provider} for user ${user.id}...`);
+      this.logger.log(`Requesting recommendations for user ${user.id}...`);
       recommendations = await this.requestRecommendations(prompt);
       this.logger.log(`Received ${recommendations.length} recommendations for user ${user.id}.`);
     } catch {
       this.logger.error(`LLM call failed for user ${user.id}`);
       return [];
     }
+
+    // Trust nothing from the model: keep only candidate projects, once each, at most 5.
+    const candidateIds = new Set(candidateProjects.map(p => p.id));
+    const seen = new Set<string>();
+    recommendations = recommendations
+      .filter(rec => {
+        if (typeof rec?.projectId !== 'string' || !candidateIds.has(rec.projectId) || seen.has(rec.projectId)) {
+          return false;
+        }
+        seen.add(rec.projectId);
+        return true;
+      })
+      .slice(0, 5);
 
     if (recommendations.length === 0) {
       return [];
@@ -193,24 +229,24 @@ export class RecommendationsService {
   // failure (rate limit, outage, bad output). Throws only if all of them fail.
   private async requestRecommendations(prompt: string): Promise<LlmRecommendation[]> {
     const failures: string[] = [];
-    for (const [index, model] of this.models.entries()) {
+    for (const [index, entry] of this.chain.entries()) {
+      const label = `${entry.provider}:${entry.model}`;
       try {
-        const recs = await this.callModel(model, prompt);
+        const recs = await this.callModel(entry, prompt);
         if (index > 0) {
-          this.logger.warn(`Recommendations served by fallback model ${model}.`);
+          this.logger.warn(`Recommendations served by fallback ${label}.`);
         }
         return recs;
       } catch {
-        this.logger.warn(`Recommendation model ${model} failed.`);
-        failures.push(model);
+        this.logger.warn(`Recommendation model ${label} failed.`);
+        failures.push(label);
       }
     }
     throw new Error(`All recommendation models failed (${failures.join('; ')}).`);
   }
 
-  // Calls the provider's OpenAI-compatible chat completions endpoint for a
-  // single model with JSON output enforced, returning the parsed list.
-  private async callModel(model: string, prompt: string): Promise<LlmRecommendation[]> {
+  private async callModel(entry: ChainEntry, prompt: string): Promise<LlmRecommendation[]> {
+    const { model } = entry;
     const body: Record<string, unknown> = {
       model,
       temperature: 0.3,
@@ -220,17 +256,18 @@ export class RecommendationsService {
     // Reasoning models require reasoning_format to be parsed or hidden in JSON
     // mode; we don't need the reasoning, so hide it. Non-reasoning models reject
     // the param, so only send it for reasoning models on Groq.
-    if (this.provider === 'groq' && REASONING_MODEL_PATTERN.test(model)) {
+    if (entry.provider === 'groq' && REASONING_MODEL_PATTERN.test(model)) {
       body.reasoning_format = 'hidden';
     }
 
-    const response = await fetch(`${this.baseUrl}/chat/completions`, {
+    const response = await fetch(`${entry.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
+        Authorization: `Bearer ${entry.apiKey}`,
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     });
 
     if (!response.ok) {

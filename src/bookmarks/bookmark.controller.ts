@@ -116,7 +116,6 @@ export class BookmarkController {
             owner: bookmark.project.owner
               ? {
                   id: bookmark.project.owner.id,
-                  email: bookmark.project.owner.email,
                   firstName: bookmark.project.owner.firstName,
                   lastName: bookmark.project.owner.lastName,
                   preferredUsername: bookmark.project.owner.preferredUsername,
