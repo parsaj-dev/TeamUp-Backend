@@ -1,9 +1,9 @@
 # TeamUp handoff (backend + frontend), 2026-12-11 (second session)
 
-**Start:** Everything through 2026-12-11 is merged and live (backend PR #39, frontend PRs #55 and #56 on top of the 2026-12-10 work). Next, in this order: (1) Parsa to replace the Groq API key: production recommendations are served by the rule-based fallback (`x-recommendations-source: rules`) because every model call fails, and the local `.env` key gets 401 "Invalid API Key" from Groq; new key from https://console.groq.com/keys, then `vercel env rm GROQ_API_KEY production` / `vercel env add GROQ_API_KEY production` and redeploy; (2) his yes or no on the Privacy page "Alberta, Canada" line; (3) his review of the new backgrounds and the dark scheme.
+**Start:** Everything through 2026-12-11 is merged and live (backend PR #39, frontend PRs #55, #56 and #57 on top of the 2026-12-10 work). Next, in this order: (1) Parsa to replace the Groq API key: production recommendations are served by the rule-based fallback (`x-recommendations-source: rules`) because every model call fails, and the local `.env` key gets 401 "Invalid API Key" from Groq; new key from https://console.groq.com/keys, then `vercel env rm GROQ_API_KEY production` / `vercel env add GROQ_API_KEY production` and redeploy; (2) his call on whether visitors with no saved choice should always open dark (see the theme section below).
 
 ## What is live
-- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 72770e6). Deploys on push to main after lint, typecheck, unit tests and build pass.
+- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 6c6a4c2). Deploys on push to main after lint, typecheck, unit tests and build pass.
 - API: https://teamup-api.vercel.app (Vercel Hobby, project `teamup-api`, account `parsa-j42`, team id `team_Pl6buJFhk3o8pZqoPaAG2vIl`, project id `prj_DljBDXREutlqu9vSn48HmTeoMXyh`, region pdx1). `/health`, `/health/ready`, `/docs`. CI on main migrates the database, then builds and deploys.
 - Database: the existing Neon project (us-west-2), baselined into TypeORM migrations, reseeded daily by "Daily seed reset".
 - Auth: Cognito pool `ca-central-1_Cc2EVWNjo`, unchanged.
@@ -22,7 +22,7 @@
 - Accepting an application writes membership and status in two steps without a transaction.
 - Nav "Messages" and the "Drafts" button do nothing; there is no project delete in the UI; destructive actions use `window.confirm`.
 - Not exercised by hand in the UI: accept/decline applications, milestones/tasks/members, profile editing, sign-up and confirmation.
-- The Privacy page now names Alberta, Canada as governing law (helper's edit): Parsa to confirm or revert.
+- Privacy page "Alberta, Canada" governing-law line: Parsa confirmed on 2026-12-11 it stays as is. Settled.
 - Vercel Hobby blocks deployments whose commit author is not the account owner; CI strips `.git` before the upload for that reason.
 - Vercel needs `src/main.ts` to import `NestFactory` itself and does not resolve tsconfig path aliases: code under `src/` uses relative imports (ESLint enforces it; `/home/user/Programming/teamup/relativize-imports.py` rewrites them).
 
@@ -60,3 +60,6 @@ On any LLM failure or missing key, `rankByProfile` in `src/recommendations/recom
 
 ## Theme toggle, dark buttons, default scheme (2026-12-11, frontend PR #56)
 Parsa asked for a visible header toggle, better dark buttons, and dark as the default. `ThemeToggle` sits in the header on desktop and next to the burger on phones; the footer toggle is gone. Dark only: primary buttons use `--tu-btn-primary` #0f7ea1 (white label, 4.6:1), secondary buttons a transparent fill with a soft brand border (rules at the end of `global.css`); light keeps his rule. Scheme precedence, in `App.tsx` and mirrored in `index.html`: saved choice, then system preference, then dark. Browsers nearly always report a preference (light when the user never chose), so most visitors without a saved choice still get their system scheme; forcing dark for everyone without a saved choice is `defaultColorScheme="dark"` plus the matching line in `index.html` - his call, not made. At 09:24Z production recommendations were still `x-recommendations-source: rules`; the portfolio run (261211-024259-341a) owns the Groq key in Vercel, so this session did not touch Vercel env vars.
+
+## Header logo (2026-12-11, frontend PR #57)
+Parsa asked for a smaller navbar logo. Height 57 -> 40 in `NavBar.tsx`; logo, nav items, theme toggle and burger share the same vertical centre at 1440 and 390 (measured on the live site). On phones the demo pill, theme toggle and burger are one group at the right edge. He approved the backgrounds ("the backgrounds are good").
