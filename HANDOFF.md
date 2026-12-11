@@ -1,9 +1,9 @@
 # TeamUp handoff (backend + frontend), 2026-12-11 (second session)
 
-**Start:** Everything through 2026-12-11 is merged and live (backend PR #39, frontend PR #55 on top of the 2026-12-10 work). Next, in this order: (1) Parsa to replace the Groq API key: production recommendations are served by the rule-based fallback (`x-recommendations-source: rules`) because every model call fails, and the local `.env` key gets 401 "Invalid API Key" from Groq; new key from https://console.groq.com/keys, then `vercel env rm GROQ_API_KEY production` / `vercel env add GROQ_API_KEY production` and redeploy; (2) his yes or no on the Privacy page "Alberta, Canada" line; (3) his review of the new backgrounds and the dark scheme.
+**Start:** Everything through 2026-12-11 is merged and live (backend PR #39, frontend PRs #55 and #56 on top of the 2026-12-10 work). Next, in this order: (1) Parsa to replace the Groq API key: production recommendations are served by the rule-based fallback (`x-recommendations-source: rules`) because every model call fails, and the local `.env` key gets 401 "Invalid API Key" from Groq; new key from https://console.groq.com/keys, then `vercel env rm GROQ_API_KEY production` / `vercel env add GROQ_API_KEY production` and redeploy; (2) his yes or no on the Privacy page "Alberta, Canada" line; (3) his review of the new backgrounds and the dark scheme.
 
 ## What is live
-- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 177b1c8). Deploys on push to main after lint, typecheck, unit tests and build pass.
+- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 72770e6). Deploys on push to main after lint, typecheck, unit tests and build pass.
 - API: https://teamup-api.vercel.app (Vercel Hobby, project `teamup-api`, account `parsa-j42`, team id `team_Pl6buJFhk3o8pZqoPaAG2vIl`, project id `prj_DljBDXREutlqu9vSn48HmTeoMXyh`, region pdx1). `/health`, `/health/ready`, `/docs`. CI on main migrates the database, then builds and deploys.
 - Database: the existing Neon project (us-west-2), baselined into TypeORM migrations, reseeded daily by "Daily seed reset".
 - Auth: Cognito pool `ca-central-1_Cc2EVWNjo`, unchanged.
@@ -16,7 +16,7 @@
 
 ## Known issues
 - Recommendations come from the rule-based ranking, not the LLM, until the Groq key is replaced (see Start). Vercel logs show no app-level log lines for these requests, only the request line, so the failure reason was inferred from the response time and the local key, not read from production logs.
-- Dark scheme: every page was screenshotted at 1440 and 390, but modals, menus, the CapCon page and form error states were not checked in dark. Member action icons on "My Project Details" are faint in dark.
+- Dark scheme: pages, one modal (Edit Skills), the account menu, the phone drawer, sign-in form errors and CapCon were checked in dark; other modals, sign-up errors and the date picker were not. The axe e2e check runs in light only.
 - Deep links (`/discover`, `/project/<id>`) return HTTP 404 from GitHub Pages before the SPA takes over through 404.html; pages render, link previews and crawlers see 404.
 - `GET /projects` ignores `status`; Discover filters status client-side.
 - Accepting an application writes membership and status in two steps without a transaction.
@@ -57,3 +57,6 @@ Parsa: "the backgrounds look cheap, very amateur" - wanted restrained, consisten
 
 ## Recommendations fallback (2026-12-11, backend PR #39)
 On any LLM failure or missing key, `rankByProfile` in `src/recommendations/recommendations.service.ts` ranks candidates by skill and interest overlap; fallback answers are not cached. Response header `x-recommendations-source` is `llm` or `rules`.
+
+## Theme toggle, dark buttons, default scheme (2026-12-11, frontend PR #56)
+Parsa asked for a visible header toggle, better dark buttons, and dark as the default. `ThemeToggle` sits in the header on desktop and next to the burger on phones; the footer toggle is gone. Dark only: primary buttons use `--tu-btn-primary` #0f7ea1 (white label, 4.6:1), secondary buttons a transparent fill with a soft brand border (rules at the end of `global.css`); light keeps his rule. Scheme precedence, in `App.tsx` and mirrored in `index.html`: saved choice, then system preference, then dark. Browsers nearly always report a preference (light when the user never chose), so most visitors without a saved choice still get their system scheme; forcing dark for everyone without a saved choice is `defaultColorScheme="dark"` plus the matching line in `index.html` - his call, not made. At 09:24Z production recommendations were still `x-recommendations-source: rules`; the portfolio run (261211-024259-341a) owns the Groq key in Vercel, so this session did not touch Vercel env vars.
