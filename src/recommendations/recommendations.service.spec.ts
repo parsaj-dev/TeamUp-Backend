@@ -95,7 +95,7 @@ describe('RecommendationsService: happy path and parsing', () => {
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(
       'Bearer g-key',
     );
-    expect(body(0).model).toBe('llama-3.3-70b-versatile');
+    expect(body(0).model).toBe('openai/gpt-oss-120b');
     expect(body(0).response_format).toEqual({ type: 'json_object' });
   });
 
@@ -265,8 +265,8 @@ describe('RecommendationsService: malformed model output and fallback', () => {
     fetchMock.mockImplementationOnce(bad).mockImplementationOnce(good);
     const result = await recommend(service);
     expect(result).toHaveLength(1);
-    expect(body(0).model).toBe('llama-3.3-70b-versatile');
-    expect(body(1).model).toBe('qwen/qwen3-32b');
+    expect(body(0).model).toBe('openai/gpt-oss-120b');
+    expect(body(1).model).toBe('openai/gpt-oss-20b');
   });
 
   it('walks the whole groq chain, then ranks by profile rules when every model fails', async () => {
@@ -280,14 +280,17 @@ describe('RecommendationsService: malformed model output and fallback', () => {
       'p3',
     ]);
     expect(fetchMock.mock.calls.map((_c, i) => body(i).model)).toEqual([
-      'llama-3.3-70b-versatile',
-      'qwen/qwen3-32b',
+      'openai/gpt-oss-120b',
       'openai/gpt-oss-20b',
+      'qwen/qwen3.8-27b',
     ]);
   });
 
   it('asks reasoning models to hide their reasoning, and only them', async () => {
-    const { service } = build();
+    const { service } = build({
+      GROQ_API_KEY: 'g-key',
+      LLM_MODEL: 'llama-3.1-8b-instant,openai/gpt-oss-20b,qwen/qwen3.8-27b',
+    });
     fetchMock.mockImplementation(() => llmResponse('nope'));
     await recommend(service);
     expect(body(0).reasoning_format).toBeUndefined();

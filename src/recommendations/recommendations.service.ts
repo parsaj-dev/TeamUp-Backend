@@ -34,9 +34,9 @@ const PROVIDER_DEFAULTS: Record<
 > = {
   groq: {
     baseUrl: 'https://api.groq.com/openai/v1',
-    // Fast non-reasoning primary, then qwen (higher TPM), then a production
-    // reasoning model as a safety net under the preview qwen model.
-    models: ['llama-3.3-70b-versatile', 'qwen/qwen3-32b', 'openai/gpt-oss-20b'],
+    // Groq's current chat models (checked 2026-12-11; the llama-3.3 and
+    // qwen3-32b ids this used before now return 404). All three are reasoning models.
+    models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
     apiKeyEnv: 'GROQ_API_KEY',
   },
   gemini: {
