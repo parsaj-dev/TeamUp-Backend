@@ -37,3 +37,10 @@ The API ran on a GCP e2-micro (35.212.166.11) under PM2 behind nginx; the Node p
 
 ## Still owed in the final report
 What is live, before/after shots (`cx share`), skill gaps covered (Jest, Redis/caching, Docker, security practices, observability + incident write-up, web performance numbers, accessibility, serverless), numbers for the parsaj.dev case study (test counts, coverage, bundle size and Lighthouse before/after from `TeamUp-Frontend/docs/perf.md`, API response times), and what is left. Also tell Job Applications what is now honest to claim: `cx proj inbox COMPUTAH add "For Job Applications (TeamUp, <date>): ..."`.
+
+## His words (run 261210-201949-8307) and where each stands
+- 261210-201949-8307#1 "Make TeamUp live, working and portfolio-ready, backend and frontend in full ...": partly done. Live and working again (API moved to Vercel, site repointed). The portfolio overhaul (tests, CI, Redis cache, Docker, docs, UI pass, frontend tests) is on the local `portfolio/overhaul` branches, unmerged and unverified. Final report, after-shots, case-study numbers and the Job Applications note are still owed.
+- 261210-201949-8307#117 "Access allowed: Parsa approved the Vercel device code and signed in.": used; Vercel project `teamup-api` created under `parsa-j42`, CLI logged in on the laptop.
+
+## State at the restart (2026-12-10, about 21:00 MST)
+The session restarted once and stopped the helpers mid-stage; they were resumed. Backend: stage 2 (migrations) committed as 3b092bf, stage 3 (tests) in the working tree. Frontend: stages 0-1 committed (d5bf299, cdf0750), stage 2 (UI pass) in the working tree. Treat anything uncommitted as unfinished helper work: read the diff, run the checks, then commit or drop it.
