@@ -5,7 +5,7 @@ import {
   Index,
   ManyToMany,
 } from 'typeorm';
-import { UserProfile } from '@profiles/profile.entity'; // Adjust path
+import { UserProfile } from '../profiles/profile.entity'; // Adjust path
 
 @Entity('interests')
 export class Interest {

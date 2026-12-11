@@ -1,6 +1,6 @@
 {
-  "name": "project-matcher",
-  "version": "0.0.1",
+  "name": "teamup-backend",
+  "version": "1.0.0",
   "description": "",
   "author": "",
   "private": true,
@@ -12,13 +12,20 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "seed": "ts-node -r tsconfig-paths/register src/seed.ts"
+    "seed": "ts-node -r tsconfig-paths/register src/seed.ts",
+    "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js -d src/database/data-source.ts",
+    "migration:generate": "yarn typeorm migration:generate",
+    "migration:run": "yarn typeorm migration:run",
+    "migration:revert": "yarn typeorm migration:revert",
+    "db:baseline": "ts-node -r tsconfig-paths/register src/database/baseline.ts",
+    "typecheck": "tsc --noEmit",
+    "test:e2e:cov": "jest --config ./test/jest-e2e.json --coverage --coverageDirectory=coverage-e2e"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -27,18 +34,24 @@
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/swagger": "^11.0.3",
+    "@nestjs/throttler": "^6.4.0",
     "@nestjs/typeorm": "^11.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "dotenv": "^18.0.10",
+    "helmet": "^8.1.0",
+    "ioredis": "^6.1.1",
     "jwks-rsa": "^3.2.0",
+    "nestjs-pino": "^4.4.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "pg": "^8.13.1",
     "pg-error-enum": "^0.7.3",
+    "pino": "^9.6.0",
+    "pino-http": "^10.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "typeorm": "^0.3.20",
-    "vitest": "^3.0.5"
+    "typeorm": "^0.3.20"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -54,12 +67,14 @@
     "@types/node": "^22.14.1",
     "@types/passport": "^0",
     "@types/passport-jwt": "^4.0.1",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.2",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
     "eslint-plugin-prettier": "^5.2.2",
     "globals": "^15.14.0",
     "jest": "^29.7.0",
+    "pino-pretty": "^13.0.0",
     "prettier": "^3.4.2",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
@@ -69,7 +84,6 @@
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0",
-    "vite-tsconfig-paths": "^5.1.4",
     "webpack": "^5.99.6"
   },
   "jest": {
@@ -81,12 +95,56 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": [
+        "ts-jest",
+        {
+          "tsconfig": "<rootDir>/../tsconfig.json"
+        }
+      ]
     },
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/$1",
+      "^@applications/(.*)$": "<rootDir>/applications/$1",
+      "^@auth/(.*)$": "<rootDir>/auth/$1",
+      "^@bookmarks/(.*)$": "<rootDir>/bookmarks/$1",
+      "^@common/(.*)$": "<rootDir>/common/$1",
+      "^@interests/(.*)$": "<rootDir>/interests/$1",
+      "^@milestones/(.*)$": "<rootDir>/milestones/$1",
+      "^@profiles/(.*)$": "<rootDir>/profiles/$1",
+      "^@projects/(.*)$": "<rootDir>/projects/$1",
+      "^@skills/(.*)$": "<rootDir>/skills/$1",
+      "^@tasks/(.*)$": "<rootDir>/tasks/$1",
+      "^@users/(.*)$": "<rootDir>/users/$1",
+      "^@work-experiences/(.*)$": "<rootDir>/work-experiences/$1",
+      "^@portfolio-projects/(.*)$": "<rootDir>/portfolio-projects/$1",
+      "^@tests/(.*)$": "<rootDir>/../test/$1"
+    },
+    "setupFiles": [
+      "<rootDir>/../test/helpers/silence-logger.ts"
+    ],
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.ts",
+      "!**/*.spec.ts",
+      "!**/*.module.ts",
+      "!**/*.entity.ts",
+      "!**/dto/**",
+      "!main.ts",
+      "!seed.ts",
+      "!migrations/**",
+      "!database/baseline.ts",
+      "!database/data-source.ts"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "packageManager": "yarn@4.7.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "resolutions": {
+    "body-parser": "^2.4.0",
+    "multer": "^2.5.0",
+    "cross-spawn": "^7.1.0",
+    "proxy-addr": "^2.0.8"
   }
 }

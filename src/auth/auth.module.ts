@@ -1,7 +1,7 @@
 import { Module, Global, forwardRef } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from './jwt.strategy';
-import { UserModule } from '@users/user.module';
+import { UserModule } from '../users/user.module';
 import { ConfigModule } from '@nestjs/config';
 
 // Make AuthModule global so JwtAuthGuard can be used anywhere without importing AuthModule explicitly

@@ -7,9 +7,9 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Milestone } from '@milestones/milestone.entity';
-import { User } from '@users/user.entity';
-import { TaskStatus } from '@common/enums/task-status.enum';
+import { Milestone } from '../milestones/milestone.entity';
+import { User } from '../users/user.entity';
+import { TaskStatus } from '../common/enums/task-status.enum';
 
 @Entity('tasks')
 export class Task {

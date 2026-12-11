@@ -1,4 +1,5 @@
 import {
+  Logger,
   Controller,
   Get,
   Post,
@@ -26,10 +27,10 @@ import {
   UpdateWorkExperienceDto,
   WorkExperienceDto,
 } from './dto/work-experience.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
-import { ProfileService } from '@profiles/profile.service'; // To get profile ID
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
+import { ProfileService } from '../profiles/profile.service'; // To get profile ID
 import { WorkExperience } from './work-experience.entity';
 
 // Define the controller path relative to the user's profile
@@ -38,6 +39,8 @@ import { WorkExperience } from './work-experience.entity';
 @UseGuards(JwtAuthGuard)
 @Controller('profiles/me/work-experiences') // Nested route
 export class WorkExperienceController {
+  private readonly logger = new Logger(WorkExperienceController.name);
+
   constructor(
     private readonly experienceService: WorkExperienceService,
     private readonly profileService: ProfileService, // Inject to get profile ID
@@ -54,7 +57,7 @@ export class WorkExperienceController {
         // This implies the user exists (JWT valid) but profile sync failed or profile deleted
         throw new NotFoundException('Profile not found for the current user.');
       }
-      console.error(`Error fetching profile ID for user ${user.id}:`, error);
+      this.logger.error(`Error fetching profile ID for user ${user.id}:`);
       throw new InternalServerErrorException(
         'Failed to retrieve profile context.',
       );

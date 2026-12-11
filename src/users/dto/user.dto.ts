@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
-import { IsEmail, IsString, IsUUID, IsNotEmpty, IsOptional } from 'class-validator';
-import { UserProfileDto } from '@profiles/dto/profile.dto';
+import {
+  IsEmail,
+  IsString,
+  IsUUID,
+  IsNotEmpty,
+  IsOptional,
+} from 'class-validator';
+import { UserProfileDto } from '../../profiles/dto/profile.dto';
 
 export class UserDto {
   @ApiProperty({ description: 'Internal User ID (UUID)' })
@@ -42,10 +48,11 @@ export class UserDto {
 }
 
 // User fields embedded in project responses (owners, members, assignees).
-// Drops auth/relation fields but carries the few profile bits needed to
+// Drops auth fields (cognitoSub, email: these appear in public responses) and relations but carries the few profile bits needed to
 // render avatars and short bios without a separate profile fetch.
 export class EmbeddedUserDto extends OmitType(UserDto, [
   'cognitoSub',
+  'email',
   'profile',
 ] as const) {
   @ApiPropertyOptional({ description: 'URL for avatar image' })

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { InterestService } from './interest.service';
 import { Interest } from './interest.entity';
-import { InterestsController } from '@interests/interest.controller';
+import { InterestsController } from './interest.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Interest])],

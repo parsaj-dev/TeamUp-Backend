@@ -4,10 +4,10 @@ import { ProjectService } from './project.service';
 import { ProjectController } from './project.controller';
 import { Project } from './project.entity';
 import { ProjectMembership } from './project-membership.entity';
-import { AuthModule } from '@auth/auth.module';
-import { UserModule } from '@users/user.module';
-import { Milestone } from '@milestones/milestone.entity';
-import { ApplicationModule } from '@applications/application.module';
+import { AuthModule } from '../auth/auth.module';
+import { UserModule } from '../users/user.module';
+import { Milestone } from '../milestones/milestone.entity';
+import { ApplicationModule } from '../applications/application.module';
 
 @Module({
   imports: [

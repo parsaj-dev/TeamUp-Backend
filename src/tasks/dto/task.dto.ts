@@ -1,8 +1,4 @@
-import {
-  ApiProperty,
-  ApiPropertyOptional,
-  PartialType,
-} from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   IsString,
   IsUUID,
@@ -11,8 +7,8 @@ import {
   IsEnum,
   MaxLength,
 } from 'class-validator';
-import { TaskStatus } from '@common/enums/task-status.enum';
-import { EmbeddedUserDto } from '@users/dto/user.dto';
+import { TaskStatus } from '../../common/enums/task-status.enum';
+import { EmbeddedUserDto } from '../../users/dto/user.dto';
 import { Type } from 'class-transformer';
 
 // Base DTO for common fields

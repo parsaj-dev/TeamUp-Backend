@@ -1,6 +1,6 @@
 import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { IsUUID } from 'class-validator';
-import { ProjectDto } from '@projects/dto/project.dto';
+import { ProjectDto } from '../../projects/dto/project.dto';
 import { Type } from 'class-transformer';
 
 // DTO for representing a bookmark in responses (e.g., list of bookmarked projects)

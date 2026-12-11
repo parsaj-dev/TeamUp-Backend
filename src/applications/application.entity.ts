@@ -8,9 +8,9 @@ import {
   UpdateDateColumn,
   Index,
 } from 'typeorm';
-import { User } from '@users/user.entity';
-import { Project } from '@projects/project.entity';
-import { ApplicationStatus } from '@common/enums/application-status.enum';
+import { User } from '../users/user.entity';
+import { Project } from '../projects/project.entity';
+import { ApplicationStatus } from '../common/enums/application-status.enum';
 
 @Entity('applications')
 @Index(['applicantId', 'projectId'], { unique: true }) // User can only apply once per project

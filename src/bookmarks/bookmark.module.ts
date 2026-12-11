@@ -3,8 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { BookmarkService } from './bookmark.service';
 import { BookmarkController } from './bookmark.controller';
 import { Bookmark } from './bookmark.entity';
-import { AuthModule } from '@auth/auth.module';
-import { ProjectModule } from '@projects/project.module'; // Import ProjectModule
+import { AuthModule } from '../auth/auth.module';
+import { ProjectModule } from '../projects/project.module'; // Import ProjectModule
 
 @Module({
   imports: [

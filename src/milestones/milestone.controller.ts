@@ -24,13 +24,13 @@ import {
   UpdateMilestoneDto,
   MilestoneDto,
 } from './dto/milestone.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Milestone } from './milestone.entity';
-import { TaskDto } from '@tasks/dto/task.dto';
-import { Task } from '@tasks/task.entity';
-import { UserDto } from '@users/dto/user.dto';
+import { TaskDto } from '../tasks/dto/task.dto';
+import { Task } from '../tasks/task.entity';
+import { EmbeddedUserDto } from '../users/dto/user.dto';
 
 @ApiTags('projects')
 @ApiBearerAuth()
@@ -115,7 +115,7 @@ export class MilestoneController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Project or Milestone not found' })
   async findOne(
-    @Param('projectId') _projectId: string, // Keep projectId for route consistency
+    @Param('projectId', ParseUUIDPipe) projectId: string,
     @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @CurrentUser() user: User,
   ): Promise<MilestoneDto> {
@@ -123,6 +123,7 @@ export class MilestoneController {
       milestoneId,
       user.id,
       ['tasks', 'tasks.assignee'],
+      projectId,
     );
     return this.mapMilestoneToDto(milestone);
   }
@@ -149,7 +150,7 @@ export class MilestoneController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Project or Milestone not found' })
   async update(
-    @Param('projectId') _projectId: string, // Keep projectId
+    @Param('projectId', ParseUUIDPipe) projectId: string,
     @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @Body() updateDto: UpdateMilestoneDto,
     @CurrentUser() user: User,
@@ -158,11 +159,13 @@ export class MilestoneController {
       milestoneId,
       updateDto,
       user.id,
+      projectId,
     );
     const updatedMilestone = await this.milestoneService.findOne(
       milestone.id,
       user.id,
       ['tasks', 'tasks.assignee'],
+      projectId,
     );
     return this.mapMilestoneToDto(updatedMilestone);
   }
@@ -205,6 +208,7 @@ export class MilestoneController {
       activatedMilestone.id,
       user.id,
       ['tasks', 'tasks.assignee'],
+      projectId,
     );
     return this.mapMilestoneToDto(fullMilestone);
   }
@@ -228,11 +232,11 @@ export class MilestoneController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Project or Milestone not found' })
   async remove(
-    @Param('projectId') _projectId: string, // Keep projectId
+    @Param('projectId', ParseUUIDPipe) projectId: string,
     @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @CurrentUser() user: User,
   ): Promise<void> {
-    await this.milestoneService.remove(milestoneId, user.id);
+    await this.milestoneService.remove(milestoneId, user.id, projectId);
   }
 
   // --- DTO Mapping Helper ---
@@ -250,18 +254,16 @@ export class MilestoneController {
 
   // --- DTO Mapping Helper for Task ---
   private mapTaskToDto(task: Task): TaskDto {
-    const assigneeDto: Omit<UserDto, 'cognitoSub' | 'profile'> | null =
-      task.assignee
-        ? {
-            id: task.assignee.id,
-            email: task.assignee.email, // Keep email if needed, otherwise remove
-            firstName: task.assignee.firstName,
-            lastName: task.assignee.lastName,
-            preferredUsername: task.assignee.preferredUsername,
-            createdAt: task.assignee.createdAt,
-            updatedAt: task.assignee.updatedAt,
-          }
-        : null;
+    const assigneeDto: EmbeddedUserDto | null = task.assignee
+      ? {
+          id: task.assignee.id,
+          firstName: task.assignee.firstName,
+          lastName: task.assignee.lastName,
+          preferredUsername: task.assignee.preferredUsername,
+          createdAt: task.assignee.createdAt,
+          updatedAt: task.assignee.updatedAt,
+        }
+      : null;
 
     return {
       id: task.id,

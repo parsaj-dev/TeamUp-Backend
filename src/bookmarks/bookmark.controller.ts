@@ -18,11 +18,11 @@ import {
 } from '@nestjs/swagger';
 import { BookmarkService } from './bookmark.service';
 import { BookmarkDto } from './dto/bookmark.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Bookmark } from './bookmark.entity';
-import { ProjectDto } from '@projects/dto/project.dto';
+import { ProjectDto } from '../projects/dto/project.dto';
 
 @ApiTags('bookmarks') // Or group under 'users' or 'projects'
 @ApiBearerAuth()
@@ -116,7 +116,6 @@ export class BookmarkController {
             owner: bookmark.project.owner
               ? {
                   id: bookmark.project.owner.id,
-                  email: bookmark.project.owner.email,
                   firstName: bookmark.project.owner.firstName,
                   lastName: bookmark.project.owner.lastName,
                   preferredUsername: bookmark.project.owner.preferredUsername,

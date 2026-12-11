@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -7,11 +8,13 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, QueryFailedError } from 'typeorm';
 import { Bookmark } from './bookmark.entity';
-import { User } from '@users/user.entity';
-import { ProjectService } from '@projects/project.service'; // To check project exists
+import { User } from '../users/user.entity';
+import { ProjectService } from '../projects/project.service'; // To check project exists
 
 @Injectable()
 export class BookmarkService {
+  private readonly logger = new Logger(BookmarkService.name);
+
   constructor(
     @InjectRepository(Bookmark)
     private readonly bookmarkRepository: Repository<Bookmark>,
@@ -56,9 +59,8 @@ export class BookmarkService {
           'Project already bookmarked (concurrent request).',
         );
       }
-      console.error(
+      this.logger.error(
         `Error adding bookmark for user ${user.id} to project ${projectId}:`,
-        error,
       );
       throw new InternalServerErrorException('Failed to add bookmark.');
     }

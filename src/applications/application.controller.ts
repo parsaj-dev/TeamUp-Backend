@@ -24,11 +24,11 @@ import {
   FindApplicationsQueryDto,
   ApplicationDto,
 } from './dto/application.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Application } from './application.entity';
-import { SimpleUserDto } from '@users/dto/user.dto';
+import { SimpleUserDto } from '../users/dto/user.dto';
 
 @ApiTags('applications')
 @ApiBearerAuth()
@@ -161,11 +161,10 @@ export class ApplicationController {
       updateStatusDto,
       user.id,
     );
-    const updatedApp = await this.applicationService.findOne(
-      application.id,
-      user.id,
-    );
-    return this.mapApplicationToDto(updatedApp);
+    // The service returns the saved entity with its relations loaded. Re-reading it
+    // through findOne would apply the view rules to the *new* status, which hides
+    // decided applications from the owner and turned a successful accept into a 403.
+    return this.mapApplicationToDto(application);
   }
 
   // --- DTO Mapping Helper ---

@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -15,12 +16,14 @@ function isPgError(error: unknown): error is { code: string } {
     error !== null &&
     typeof error === 'object' &&
     'code' in error &&
-    typeof (error as { code: unknown }).code === 'string'
+    typeof error.code === 'string'
   );
 }
 
 @Injectable()
 export class InterestService {
+  private readonly logger = new Logger(InterestService.name);
+
   constructor(
     @InjectRepository(Interest)
     private readonly interestRepository: Repository<Interest>,
@@ -88,15 +91,15 @@ export class InterestService {
           isPgError(error) &&
           error.code === '23505'
         ) {
-          console.warn(
-            `Conflict saving new interests (names: ${newInterestNames.join(', ')}), likely race condition. Re-fetching.`,
+          this.logger.warn(
+            'Concurrent insert while saving interests. Re-fetching.',
           );
           // Re-fetch all required interests to ensure consistency
           return this.interestRepository.find({
             where: { name: In(uniqueNames) },
           });
         }
-        console.error('Error saving new interests:', error);
+        this.logger.error('Error saving new interests:');
         throw new InternalServerErrorException(
           'Failed to create new interests.',
         );
@@ -135,7 +138,7 @@ export class InterestService {
           `Interest with name "${normalizedName}" already exists (concurrent creation).`,
         );
       }
-      console.error('Error creating interest:', error);
+      this.logger.error('Error creating interest:');
       throw new InternalServerErrorException('Failed to create interest.');
     }
   }
@@ -172,7 +175,7 @@ export class InterestService {
       ) {
         throw new ConflictException(`Interest name conflict during update.`);
       }
-      console.error(`Error updating interest ${id}:`, error);
+      this.logger.error(`Error updating interest ${id}:`);
       throw new InternalServerErrorException('Failed to update interest.');
     }
   }

@@ -1,8 +1,4 @@
-import {
-  ApiProperty,
-  ApiPropertyOptional,
-  PartialType,
-} from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   IsString,
   IsUUID,
@@ -14,9 +10,9 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { EmbeddedUserDto } from '@users/dto/user.dto';
+import { EmbeddedUserDto } from '../../users/dto/user.dto';
 import { ProjectMemberDto } from './project-membership.dto';
-import { MilestoneDto } from '@milestones/dto/milestone.dto';
+import { MilestoneDto } from '../../milestones/dto/milestone.dto';
 
 // --- DTO for Milestone data within CreateProjectDto ---
 class CreateMilestoneInputDto {
@@ -206,7 +202,8 @@ export class FindProjectsQueryDto {
   tag?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter by mentor request status (e.g., looking, open, one-time)',
+    description:
+      'Filter by mentor request status (e.g., looking, open, one-time)',
     example: 'looking',
   })
   @IsOptional()

@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -8,26 +9,25 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserProfile } from './profile.entity';
-import {
-  UpdateProfileDto,
-  CompleteSignupProfileDto,
-  UserProfileDto,
-} from './dto/profile.dto';
-import { UserService } from '@users/user.service';
-import { SkillService } from '@skills/skill.service';
-import { InterestService } from '@interests/interest.service';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { SkillDto } from '@skills/dto/skill.dto';
-import { InterestDto } from '@interests/dto/interest.dto';
-import { WorkExperienceDto } from '@work-experiences/dto/work-experience.dto';
-import { User } from '@users/user.entity';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
-import { PortfolioProjectDto } from '@portfolio-projects/dto/portfolio-project.dto';
+import { UpdateProfileDto, CompleteSignupProfileDto } from './dto/profile.dto';
+import { CACHE_STORE, CacheStore } from '../cache/cache.types';
+import { UserService } from '../users/user.service';
+import { SkillService } from '../skills/skill.service';
+import { InterestService } from '../interests/interest.service';
+import { Skill } from '../skills/skill.entity';
+import { Interest } from '../interests/interest.entity';
+import { WorkExperience } from '../work-experiences/work-experience.entity';
+import { SkillDto } from '../skills/dto/skill.dto';
+import { InterestDto } from '../interests/dto/interest.dto';
+import { WorkExperienceDto } from '../work-experiences/dto/work-experience.dto';
+import { User } from '../users/user.entity';
+import { PortfolioProject } from '../portfolio-projects/portfolio-project.entity';
+import { PortfolioProjectDto } from '../portfolio-projects/dto/portfolio-project.dto';
 
 @Injectable()
 export class ProfileService {
+  private readonly logger = new Logger(ProfileService.name);
+
   constructor(
     @InjectRepository(UserProfile)
     private readonly profileRepository: Repository<UserProfile>,
@@ -36,8 +36,13 @@ export class ProfileService {
     private readonly userService: UserService,
     private readonly skillService: SkillService,
     private readonly interestService: InterestService,
-    // WorkExperienceService is not directly needed here as experiences are managed via their own controller
+    @Inject(CACHE_STORE) private readonly cache: CacheStore,
   ) {}
+
+  /** Recommendations depend on the profile, so drop the cached ones when it changes. */
+  private invalidateRecommendations(userId: string): Promise<void> {
+    return this.cache.del(`rec:${userId}`);
+  }
 
   /**
    * Finds a profile by User ID.
@@ -64,7 +69,7 @@ export class ProfileService {
     if (!profile) {
       // This case should ideally not happen if profile is created with user.
       // Could indicate a data inconsistency.
-      console.error(
+      this.logger.error(
         `Profile not found for user ID "${userId}", but user may exist.`,
       );
       throw new NotFoundException(`Profile not found for user ID "${userId}"`);
@@ -134,9 +139,14 @@ export class ProfileService {
 
     // 6. Save the updated profile (TypeORM handles join table updates)
     try {
-      return await this.profileRepository.save(profile);
+      const saved = await this.profileRepository.save(profile);
+      await this.invalidateRecommendations(userId);
+      return saved;
     } catch (error) {
-      console.error(`Error updating profile for user ${userId}:`, error);
+      this.logger.error(
+        `Error updating profile for user ${userId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to update profile.');
     }
   }
@@ -162,11 +172,13 @@ export class ProfileService {
     );
 
     try {
-      return await this.profileRepository.save(profile);
+      const saved = await this.profileRepository.save(profile);
+      await this.invalidateRecommendations(userId);
+      return saved;
     } catch (error) {
-      console.error(
+      this.logger.error(
         `Error completing signup profile for user ${userId}:`,
-        error,
+        error instanceof Error ? error.stack : undefined,
       );
       throw new InternalServerErrorException(
         'Failed to save profile signup data.',
@@ -193,7 +205,7 @@ export class ProfileService {
     skills: SkillDto[];
     interests: InterestDto[];
     workExperiences: WorkExperienceDto[];
-    portfolioProjects: PortfolioProjectDto[]
+    portfolioProjects: PortfolioProjectDto[];
   } {
     return {
       id: profile.id,
@@ -217,7 +229,9 @@ export class ProfileService {
           this.mapWorkExperienceToDto(exp),
         ) || [],
       portfolioProjects:
-        profile.portfolioProjects?.map(this.mapPortfolioProjectToDto) || [],
+        profile.portfolioProjects?.map((p) =>
+          this.mapPortfolioProjectToDto(p),
+        ) || [],
     };
   }
 

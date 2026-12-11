@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -10,8 +11,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, QueryFailedError } from 'typeorm';
 import { User } from './user.entity';
 import { CreateOrUpdateUserDto, UserDto, SimpleUserDto } from './dto/user.dto';
-import { UserProfile } from '@profiles/profile.entity';
-import { ProfileService } from '@profiles/profile.service';
+import { UserProfile } from '../profiles/profile.entity';
+import { ProfileService } from '../profiles/profile.service';
 
 interface PostgresError extends Error {
   code: string;
@@ -19,11 +20,13 @@ interface PostgresError extends Error {
 
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
+
   constructor(
-      @InjectRepository(User)
-      private readonly userRepository: Repository<User>,
-      @Inject(forwardRef(() => ProfileService))
-      private readonly profileService: ProfileService,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+    @Inject(forwardRef(() => ProfileService))
+    private readonly profileService: ProfileService,
   ) {}
 
   /**
@@ -55,7 +58,10 @@ export class UserService {
         preferredUsername: user.preferredUsername,
       }));
     } catch (error) {
-      console.error('Error finding all users:', error);
+      this.logger.error(
+        'Error finding all users:',
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to retrieve users list');
     }
   }
@@ -64,35 +70,38 @@ export class UserService {
    * Finds a users by ID and maps it to UserDto, optionally including a mapped profile.
    */
   async findOneMapped(
-      userId: string,
-      includeProfile: boolean = false,
+    userId: string,
+    includeProfile: boolean = false,
+    includePrivate: boolean = false,
   ): Promise<UserDto> {
     const relationsToLoad = includeProfile
-        ? [
+      ? [
           'profile',
           'profile.skills',
           'profile.interests',
           'profile.workExperiences',
           'profile.portfolioProjects',
         ]
-        : [];
+      : [];
     const user = await this.findOne(userId, relationsToLoad);
 
     const userDto: UserDto = {
       id: user.id,
-      cognitoSub: user.cognitoSub,
-      email: user.email,
+      // Email and Cognito sub are only returned to the user themselves.
+      ...(includePrivate
+        ? { cognitoSub: user.cognitoSub, email: user.email }
+        : {}),
       firstName: user.firstName,
       lastName: user.lastName,
       preferredUsername: user.preferredUsername,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
-    };
+    } as UserDto;
 
     if (includeProfile && user.profile) {
       userDto.profile = this.profileService.mapProfileToDto(user.profile);
     } else if (includeProfile && !user.profile) {
-      console.warn(`Profile requested but not found for user ${userId}`);
+      this.logger.warn(`Profile requested but not found for user ${userId}`);
       userDto.profile = undefined;
     }
 
@@ -104,8 +113,8 @@ export class UserService {
    * Optionally loads relations.
    */
   async findByCognitoSub(
-      cognitoSub: string,
-      relations: string[] = [],
+    cognitoSub: string,
+    relations: string[] = [],
   ): Promise<User | null> {
     return this.userRepository.findOne({ where: { cognitoSub }, relations });
   }
@@ -115,8 +124,8 @@ export class UserService {
    * Optionally loads relations.
    */
   async findByEmail(
-      email: string,
-      relations: string[] = [],
+    email: string,
+    relations: string[] = [],
   ): Promise<User | null> {
     return this.userRepository.findOne({ where: { email }, relations });
   }
@@ -125,14 +134,17 @@ export class UserService {
    * Creates a new users or updates an existing one based on Cognito Sub.
    * Initializes an empty profile if creating a new users.
    */
-  async createOrUpdateFromCognito(dto: CreateOrUpdateUserDto): Promise<User> {
+  async createOrUpdateFromCognito(
+    dto: CreateOrUpdateUserDto,
+    emailVerified: boolean,
+  ): Promise<User> {
     try {
       let user = await this.findByCognitoSub(dto.cognitoSub);
 
       // Fallback: a row with this email may already exist under a stale
       // cognitoSub (e.g. the Cognito user was deleted and recreated, which
       // mints a new sub). Reconcile by email and adopt the new sub.
-      if (!user) {
+      if (!user && emailVerified) {
         user = await this.findByEmail(dto.email);
       }
 
@@ -157,13 +169,19 @@ export class UserService {
             throw new ConflictException(`Email "${dto.email}" already exists.`);
           }
           if (error.message.includes('users_cognitoSub_key')) {
-            throw new ConflictException( `Cognito Sub "${dto.cognitoSub}" already exists.` );
+            throw new ConflictException(
+              `Cognito Sub "${dto.cognitoSub}" already exists.`,
+            );
           }
-          throw new ConflictException( 'A unique constraint violation occurred.' );
+          throw new ConflictException(
+            'A unique constraint violation occurred.',
+          );
         }
       }
-      console.error('Error in createOrUpdateFromCognito:', error);
-      throw new InternalServerErrorException( 'Failed to create or update users.' );
+      this.logger.error('Error in createOrUpdateFromCognito:');
+      throw new InternalServerErrorException(
+        'Failed to create or update users.',
+      );
     }
   }
 
@@ -171,8 +189,8 @@ export class UserService {
    * Updates basic users details (like name).
    */
   async updateUserCoreInfo(
-      userId: string,
-      data: Partial<Pick<User, 'firstName' | 'lastName' | 'preferredUsername'>>,
+    userId: string,
+    data: Partial<Pick<User, 'firstName' | 'lastName' | 'preferredUsername'>>,
   ): Promise<User> {
     const user = await this.findOne(userId);
     if (data.firstName) user.firstName = data.firstName;
@@ -182,8 +200,13 @@ export class UserService {
     try {
       return await this.userRepository.save(user);
     } catch (error) {
-      console.error(`Error updating core info for user ${userId}:`, error);
-      throw new InternalServerErrorException( 'Failed to update users core information.' );
+      this.logger.error(
+        `Error updating core info for user ${userId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw new InternalServerErrorException(
+        'Failed to update users core information.',
+      );
     }
   }
 }

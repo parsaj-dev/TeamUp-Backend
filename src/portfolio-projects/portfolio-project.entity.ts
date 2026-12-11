@@ -7,7 +7,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { UserProfile } from '@profiles/profile.entity'; // Adjust path
+import { UserProfile } from '../profiles/profile.entity'; // Adjust path
 
 @Entity('portfolio_projects')
 export class PortfolioProject {

@@ -25,12 +25,12 @@ import {
   AssignTaskDto,
   TaskDto,
 } from './dto/task.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Task } from './task.entity';
 // import { OmitType } from '@nestjs/swagger'; // For mapping assignee
-import { UserDto } from '@users/dto/user.dto'; // For mapping assignee
+import { EmbeddedUserDto } from '../users/dto/user.dto';
 
 @ApiTags('projects') // Group under projects
 @ApiBearerAuth()
@@ -57,14 +57,14 @@ export class TaskController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 404, description: 'Project or Milestone not found' })
   async findAll(
-    @Param('projectId') _projectId: string, // Keep for route consistency, but service uses milestoneId
+    @Param('projectId', ParseUUIDPipe) projectId: string,
     @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @CurrentUser() user: User,
   ): Promise<TaskDto[]> {
-    // Service checks permission via milestoneId
     const tasks = await this.taskService.findAllByMilestoneId(
       milestoneId,
       user.id,
+      projectId,
     );
     return tasks.map((t) => this.mapTaskToDto(t));
   }
@@ -93,13 +93,17 @@ export class TaskController {
     description: 'Project, Milestone or Assignee User not found',
   })
   async create(
-    @Param('projectId') _projectId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
     @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @Body() createDto: CreateTaskDto,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    // Service checks permission via milestoneId
-    const task = await this.taskService.create(milestoneId, createDto, user.id);
+    const task = await this.taskService.create(
+      milestoneId,
+      createDto,
+      user.id,
+      projectId,
+    );
     return this.mapTaskToDto(task);
   }
 
@@ -124,13 +128,15 @@ export class TaskController {
     description: 'Project, Milestone or Task not found',
   })
   async findOne(
-    @Param('projectId') _projectId: string,
-    @Param('milestoneId') _milestoneId: string, // Keep for route consistency
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    // Service checks permission via taskId -> milestoneId
-    const task = await this.taskService.findOne(taskId, user.id, ['assignee']); // Load assignee
+    const task = await this.taskService.findOne(taskId, user.id, ['assignee'], {
+      projectId,
+      milestoneId,
+    });
     return this.mapTaskToDto(task);
   }
 
@@ -159,14 +165,16 @@ export class TaskController {
     description: 'Not Found (Project/Milestone/Task/Assignee User)',
   })
   async update(
-    @Param('projectId') _projectId: string,
-    @Param('milestoneId') _milestoneId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @Body() updateDto: UpdateTaskDto,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    // Service checks permission via taskId -> milestoneId
-    const task = await this.taskService.update(taskId, updateDto, user.id);
+    const task = await this.taskService.update(taskId, updateDto, user.id, {
+      projectId,
+      milestoneId,
+    });
     return this.mapTaskToDto(task);
   }
 
@@ -200,14 +208,16 @@ export class TaskController {
     description: 'Not Found (Project/Milestone/Task/Assignee User)',
   })
   async assignTask(
-    @Param('projectId') _projectId: string,
-    @Param('milestoneId') _milestoneId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @Body() assignDto: AssignTaskDto,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    // Service checks permission via taskId -> milestoneId
-    const task = await this.taskService.assign(taskId, assignDto, user.id);
+    const task = await this.taskService.assign(taskId, assignDto, user.id, {
+      projectId,
+      milestoneId,
+    });
     return this.mapTaskToDto(task);
   }
 
@@ -233,29 +243,26 @@ export class TaskController {
     description: 'Project, Milestone or Task not found',
   })
   async remove(
-    @Param('projectId') _projectId: string,
-    @Param('milestoneId') _milestoneId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('milestoneId', ParseUUIDPipe) milestoneId: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @CurrentUser() user: User,
   ): Promise<void> {
-    // Service checks permission via taskId -> milestoneId
-    await this.taskService.remove(taskId, user.id);
+    await this.taskService.remove(taskId, user.id, { projectId, milestoneId });
   }
 
   // --- DTO Mapping Helper ---
   private mapTaskToDto(task: Task): TaskDto {
-    const assigneeDto: Omit<UserDto, 'cognitoSub' | 'profile'> | null =
-      task.assignee
-        ? {
-            id: task.assignee.id,
-            email: task.assignee.email,
-            firstName: task.assignee.firstName,
-            lastName: task.assignee.lastName,
-            preferredUsername: task.assignee.preferredUsername,
-            createdAt: task.assignee.createdAt,
-            updatedAt: task.assignee.updatedAt,
-          }
-        : null;
+    const assigneeDto: EmbeddedUserDto | null = task.assignee
+      ? {
+          id: task.assignee.id,
+          firstName: task.assignee.firstName,
+          lastName: task.assignee.lastName,
+          preferredUsername: task.assignee.preferredUsername,
+          createdAt: task.assignee.createdAt,
+          updatedAt: task.assignee.updatedAt,
+        }
+      : null;
 
     return {
       id: task.id,

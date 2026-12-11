@@ -1,4 +1,6 @@
-import { Controller, Get, UseGuards, Logger } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Controller, Get, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -6,9 +8,9 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { RecommendationsService } from './recommendations.service';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { RecommendedProjectDto } from './dto/recommendations.dto';
 
 @ApiTags('recommendations')
@@ -16,31 +18,32 @@ import { RecommendedProjectDto } from './dto/recommendations.dto';
 @UseGuards(JwtAuthGuard)
 @Controller('recommendations')
 export class RecommendationsController {
-  private readonly logger = new Logger(RecommendationsController.name);
-
-  constructor(private readonly recommendationsService: RecommendationsService) {}
+  constructor(
+    private readonly recommendationsService: RecommendationsService,
+  ) {}
 
   @Get('projects')
-  @ApiOperation({ summary: 'Get personalized project recommendations for the current user' })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @ApiOperation({
+    summary: 'Get personalized project recommendations for the current user',
+  })
   @ApiResponse({
     status: 200,
     description: 'List of recommended projects with reasons',
     type: [RecommendedProjectDto],
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 500, description: 'Internal server error (e.g., Gemini API issue)' })
+  @ApiResponse({
+    status: 500,
+    description: 'Internal server error (e.g., Gemini API issue)',
+  })
   async getProjectRecommendations(
     @CurrentUser() user: User,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<RecommendedProjectDto[]> {
-    this.logger.log(`Fetching recommendations for user ID: ${user.id}`);
-    try {
-      const recommendations = await this.recommendationsService.getProjectRecommendations(user);
-      this.logger.log(`Returning ${recommendations.length} recommendations for user ID: ${user.id}`);
-      return recommendations;
-    } catch (error) {
-      this.logger.error(`Error fetching recommendations for user ${user.id}: ${error.message}`, error.stack);
-      // Let the service handle throwing appropriate exceptions
-      throw error;
-    }
+    const { items, cache } =
+      await this.recommendationsService.getProjectRecommendations(user);
+    res.setHeader('x-cache', cache);
+    return items;
   }
 }
