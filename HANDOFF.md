@@ -1,9 +1,9 @@
 # TeamUp handoff (backend + frontend), 2026-12-11
 
-**Start:** Everything from the 2026-12-10 run is merged and live (backend PRs #34, #36; frontend PR #53). Next, in this order: (1) find out why the demo user's recommendations on Discover come back empty ("No specific recommendations found for you right now"): call `GET /recommendations/projects` as the demo user and read the Vercel logs; suspects are the "exclude projects the user already joined" change, the 8 s LLM timeout, or a retired Groq model; (2) on phones the floating "Demo mode" pill overlaps card titles on Discover and the lower part of the project page: give it clearance without moving other elements; (3) show Parsa the polish result and take his notes (he asked for a visual-only polish, his words are below; white vs dark labels on the cyan buttons is his call); (4) ask him for a long-lived Vercel token, since the one in GitHub secrets expires within hours of 2026-12-10 20:30 MST and CI deploys then skip.
+**Start:** Everything from the 2026-12-10 run is merged and live (backend PRs #34, #36; frontend PR #53). Next, in this order: (1) find out why the demo user's recommendations on Discover come back empty ("No specific recommendations found for you right now"): call `GET /recommendations/projects` as the demo user and read the Vercel logs; suspects are the "exclude projects the user already joined" change, the 8 s LLM timeout, or a retired Groq model; (2) on phones the floating "Demo mode" pill overlaps card titles on Discover and the lower part of the project page: give it clearance without moving other elements; (3) take Parsa's further notes on the polish (his words are below; his button rule, white labels on blue buttons and blue labels on white buttons, is already live from frontend PR #54); (4) ask him for a long-lived Vercel token, since the one in GitHub secrets expires within hours of 2026-12-10 20:30 MST and CI deploys then skip.
 
 ## What is live
-- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 5b814be). Deploys on push to main after lint, typecheck, unit tests and build pass.
+- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at dfd079a). Deploys on push to main after lint, typecheck, unit tests and build pass.
 - API: https://teamup-api.vercel.app (Vercel Hobby, project `teamup-api`, account `parsa-j42`, team id `team_Pl6buJFhk3o8pZqoPaAG2vIl`, project id `prj_DljBDXREutlqu9vSn48HmTeoMXyh`, region pdx1). `/health`, `/health/ready`, `/docs`. CI on main migrates the database, then builds and deploys.
 - Database: the existing Neon project (us-west-2), baselined into TypeORM migrations, reseeded daily by "Daily seed reset".
 - Auth: Cognito pool `ca-central-1_Cc2EVWNjo`, unchanged.
@@ -48,3 +48,6 @@
 
 ## Local
 Node: `export PATH=/nix/store/zm0k3k5802qlww0llyl13s7hiw0jd6yl-nodejs-24.18.1/bin:$PATH`, `corepack yarn`. Local stack: `docker compose up` in this repo. No worktrees, no local containers left from the run. `.env` here and `../TeamUp-Frontend/.env.local` are local-only.
+
+## Button colours (Parsa, 2026-12-11)
+"I liked the white text om blue button blue text on white button". Done in frontend PR #54: `autoContrast` off in `src/theme.ts`, secondary (`variant="default"`) buttons get the brand-blue label and border in `src/global.css`, and `e2e/axe.spec.ts` skips the contrast rule for brand-coloured controls only. Keep this rule in any later polish.
