@@ -1,7 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { CacheStore } from '../cache/cache.types';
 import { MemoryCacheStore } from '../cache/memory-cache.store';
-import { RecommendationsService } from './recommendations.service';
+import {
+  RecommendationsService,
+  rankByProfile,
+} from './recommendations.service';
 
 const USER = { id: 'u1' } as never;
 
@@ -193,9 +196,16 @@ describe('RecommendationsService: happy path and parsing', () => {
 });
 
 describe('RecommendationsService: early exits', () => {
-  it('returns [] without calling the LLM when no key is configured', async () => {
+  it('ranks by profile rules without calling the LLM when no key is configured', async () => {
     const { service } = build({});
-    await expect(recommend(service)).resolves.toEqual([]);
+    const result = await service.getProjectRecommendations(USER);
+    expect(result.source).toBe('rules');
+    expect(result.cache).toBe('MISS');
+    expect(result.items).toEqual([
+      { project: { id: 'p1' }, reasons: ['React Skill'] },
+      { project: { id: 'p2' }, reasons: ['React Skill'] },
+      { project: { id: 'p3' }, reasons: ['React Skill'] },
+    ]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -259,10 +269,16 @@ describe('RecommendationsService: malformed model output and fallback', () => {
     expect(body(1).model).toBe('qwen/qwen3-32b');
   });
 
-  it('walks the whole groq chain, then returns [] when every model fails', async () => {
+  it('walks the whole groq chain, then ranks by profile rules when every model fails', async () => {
     const { service } = build();
     fetchMock.mockImplementation(() => llmResponse('nope'));
-    await expect(recommend(service)).resolves.toEqual([]);
+    const result = await service.getProjectRecommendations(USER);
+    expect(result.source).toBe('rules');
+    expect(result.items.map((item) => item.project.id)).toEqual([
+      'p1',
+      'p2',
+      'p3',
+    ]);
     expect(fetchMock.mock.calls.map((_c, i) => body(i).model)).toEqual([
       'llama-3.3-70b-versatile',
       'qwen/qwen3-32b',
@@ -442,5 +458,43 @@ describe('RecommendationsService: cache-aside', () => {
     fetchMock.mockImplementation(good);
     await service.getProjectRecommendations(USER);
     expect(store.set).toHaveBeenCalledWith('rec:u1', expect.any(String), 90);
+  });
+});
+
+describe('rankByProfile', () => {
+  const profile = { skills: ['React', 'Figma'], interests: ['Design', 'AI'] };
+
+  it('orders by skill then interest overlap and explains each match', () => {
+    const ranked = rankByProfile(profile, [
+      project('none', { requiredSkills: ['Go'], tags: ['cli'] }),
+      project('interest', { requiredSkills: ['Go'], tags: ['Design Systems'] }),
+      project('both', { requiredSkills: ['react', 'FIGMA'], tags: ['design'] }),
+      project('skill', { requiredSkills: ['React'], tags: [] }),
+    ] as never);
+    expect(ranked).toEqual([
+      { projectId: 'both', reasons: ['React Skill', 'Figma Skill'] },
+      { projectId: 'skill', reasons: ['React Skill'] },
+      { projectId: 'interest', reasons: ['Design Interest'] },
+    ]);
+  });
+
+  it('returns at most five and nothing for an empty profile', () => {
+    const many = Array.from({ length: 8 }, (_v, i) => project(`p${i}`));
+    expect(rankByProfile(profile, many as never)).toHaveLength(5);
+    expect(rankByProfile({ skills: [], interests: [] }, many as never)).toEqual(
+      [],
+    );
+  });
+
+  it('does not match two-letter interests inside unrelated words', () => {
+    const ranked = rankByProfile({ skills: [], interests: ['AI'] }, [
+      project('x', { description: 'A maintained trail app', tags: [] }),
+    ] as never);
+    expect(ranked).toEqual([]);
+    expect(
+      rankByProfile({ skills: [], interests: ['AI'] }, [
+        project('y', { requiredSkills: [], tags: ['AI'] }),
+      ] as never),
+    ).toEqual([{ projectId: 'y', reasons: ['AI Interest'] }]);
   });
 });

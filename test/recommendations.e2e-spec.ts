@@ -71,7 +71,7 @@ describe('Recommendations', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('answers 200 with an empty list when every model fails', async () => {
+  it('answers 200 from the rule-based ranking when every model fails', async () => {
     fetchSpy.mockImplementation(() =>
       Promise.reject(new TypeError('fetch failed')),
     );
@@ -79,6 +79,7 @@ describe('Recommendations', () => {
       .as('dave')
       .get('/recommendations/projects')
       .expect(200);
-    expect(res.body).toEqual([]);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.headers['x-recommendations-source']).toBe('rules');
   });
 });
