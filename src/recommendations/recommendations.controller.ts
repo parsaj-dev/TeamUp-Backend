@@ -1,5 +1,6 @@
 import { Throttle } from '@nestjs/throttler';
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -31,7 +32,11 @@ export class RecommendationsController {
   @ApiResponse({ status: 500, description: 'Internal server error (e.g., Gemini API issue)' })
   async getProjectRecommendations(
     @CurrentUser() user: User,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<RecommendedProjectDto[]> {
-    return this.recommendationsService.getProjectRecommendations(user);
+    const { items, cache } =
+      await this.recommendationsService.getProjectRecommendations(user);
+    res.setHeader('x-cache', cache);
+    return items;
   }
 }

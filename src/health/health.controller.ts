@@ -1,7 +1,13 @@
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import { CACHE_STORE, CacheStore } from '../cache/cache.types';
 import { DatabaseConnection } from './database-connection';
 import { version } from '../../package.json';
 
@@ -12,6 +18,7 @@ export class HealthController {
   constructor(
     private readonly database: DatabaseConnection,
     private readonly config: ConfigService,
+    @Inject(CACHE_STORE) private readonly cache: CacheStore,
   ) {}
 
   @Get()
@@ -32,9 +39,19 @@ export class HealthController {
     try {
       const database = await this.database.connect();
       await database.query('SELECT 1');
-      return { status: 'ok', database: 'up' };
     } catch {
       throw new ServiceUnavailableException('Database unavailable');
     }
+    // Redis is an optimisation: when it is configured but down the API still
+    // serves requests, so report "degraded" with 200 rather than 503.
+    if (this.cache.kind === 'redis') {
+      const redis = await this.cache.health();
+      return {
+        status: redis === 'up' ? 'ok' : 'degraded',
+        database: 'up',
+        redis,
+      };
+    }
+    return { status: 'ok', database: 'up' };
   }
 }

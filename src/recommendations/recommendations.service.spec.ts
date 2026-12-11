@@ -1,7 +1,14 @@
 import { NotFoundException } from '@nestjs/common';
+import { CacheStore } from '../cache/cache.types';
+import { MemoryCacheStore } from '../cache/memory-cache.store';
 import { RecommendationsService } from './recommendations.service';
 
 const USER = { id: 'u1' } as never;
+
+/** Items only; the cache status has its own tests. */
+async function recommend(service: RecommendationsService) {
+  return (await service.getProjectRecommendations(USER)).items;
+}
 
 function project(id: string, extra: object = {}) {
   return {
@@ -25,7 +32,10 @@ function llmResponse(content: unknown, status = 200) {
   );
 }
 
-function build(env: Record<string, string> = { GROQ_API_KEY: 'g-key' }) {
+function build(
+  env: Record<string, string> = { GROQ_API_KEY: 'g-key' },
+  cache: CacheStore = new MemoryCacheStore(),
+) {
   const config = { get: jest.fn((k: string) => env[k]) };
   const profiles = {
     findByUserId: jest.fn().mockResolvedValue({
@@ -47,8 +57,9 @@ function build(env: Record<string, string> = { GROQ_API_KEY: 'g-key' }) {
     {} as never,
     profiles as never,
     projects as never,
+    cache,
   );
-  return { service, profiles, projects };
+  return { service, profiles, projects, cache };
 }
 
 let fetchMock: jest.SpyInstance;
@@ -73,7 +84,7 @@ describe('RecommendationsService: happy path and parsing', () => {
         }),
       ),
     );
-    const result = await service.getProjectRecommendations(USER);
+    const result = await recommend(service);
     expect(result).toEqual([
       { project: { id: 'p2' }, reasons: ['React Skill', 'Web'] },
       { project: { id: 'p1' }, reasons: ['Design'] },
@@ -89,7 +100,7 @@ describe('RecommendationsService: happy path and parsing', () => {
     fetchMock.mockReturnValue(
       llmResponse(JSON.stringify([{ projectId: 'p1', reasons: ['a'] }])),
     );
-    await expect(service.getProjectRecommendations(USER)).resolves.toHaveLength(1);
+    await expect(recommend(service)).resolves.toHaveLength(1);
   });
 
   it('only offers the model projects the user is not already part of', async () => {
@@ -103,7 +114,7 @@ describe('RecommendationsService: happy path and parsing', () => {
       total: 3,
     });
     fetchMock.mockReturnValue(llmResponse('{"recommendations":[]}'));
-    await service.getProjectRecommendations(USER);
+    await recommend(service);
     const prompt: string = body(0).messages[0].content;
     expect(prompt).toContain('"open"');
     expect(prompt).not.toContain('"own"');
@@ -132,7 +143,7 @@ describe('RecommendationsService: happy path and parsing', () => {
         }),
       ),
     );
-    const result = await service.getProjectRecommendations(USER);
+    const result = await recommend(service);
     expect(result.map((r) => (r.project as { id: string }).id)).toEqual([
       'a', 'b', 'c', 'd', 'e',
     ]);
@@ -150,7 +161,7 @@ describe('RecommendationsService: happy path and parsing', () => {
         }),
       ),
     );
-    const result = await service.getProjectRecommendations(USER);
+    const result = await recommend(service);
     expect(result.map((r) => r.reasons)).toEqual([[], []]);
   });
 
@@ -169,7 +180,7 @@ describe('RecommendationsService: happy path and parsing', () => {
         }),
       ),
     );
-    const result = await service.getProjectRecommendations(USER);
+    const result = await recommend(service);
     expect(result).toHaveLength(1);
   });
 });
@@ -177,21 +188,21 @@ describe('RecommendationsService: happy path and parsing', () => {
 describe('RecommendationsService: early exits', () => {
   it('returns [] without calling the LLM when no key is configured', async () => {
     const { service } = build({});
-    await expect(service.getProjectRecommendations(USER)).resolves.toEqual([]);
+    await expect(recommend(service)).resolves.toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('returns [] when the profile does not exist', async () => {
     const { service, profiles } = build();
     profiles.findByUserId.mockRejectedValue(new NotFoundException());
-    await expect(service.getProjectRecommendations(USER)).resolves.toEqual([]);
+    await expect(recommend(service)).resolves.toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('propagates unexpected profile failures as 500', async () => {
     const { service, profiles } = build();
     profiles.findByUserId.mockRejectedValue(new Error('db'));
-    await expect(service.getProjectRecommendations(USER)).rejects.toMatchObject({
+    await expect(recommend(service)).rejects.toMatchObject({
       status: 500,
     });
   });
@@ -199,14 +210,14 @@ describe('RecommendationsService: early exits', () => {
   it('returns [] when there are no candidate projects', async () => {
     const { service, projects } = build();
     projects.findAll.mockResolvedValue({ projects: [], total: 0 });
-    await expect(service.getProjectRecommendations(USER)).resolves.toEqual([]);
+    await expect(recommend(service)).resolves.toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('propagates project lookup failures as 500', async () => {
     const { service, projects } = build();
     projects.findAll.mockRejectedValue(new Error('db'));
-    await expect(service.getProjectRecommendations(USER)).rejects.toMatchObject({
+    await expect(recommend(service)).rejects.toMatchObject({
       status: 500,
     });
   });
@@ -228,7 +239,7 @@ describe('RecommendationsService: malformed model output and fallback', () => {
   ])('falls through to the next model on %s', async (_label, bad) => {
     const { service } = build();
     fetchMock.mockImplementationOnce(bad).mockImplementationOnce(good);
-    const result = await service.getProjectRecommendations(USER);
+    const result = await recommend(service);
     expect(result).toHaveLength(1);
     expect(body(0).model).toBe('llama-3.3-70b-versatile');
     expect(body(1).model).toBe('qwen/qwen3-32b');
@@ -237,7 +248,7 @@ describe('RecommendationsService: malformed model output and fallback', () => {
   it('walks the whole groq chain, then returns [] when every model fails', async () => {
     const { service } = build();
     fetchMock.mockImplementation(() => llmResponse('nope'));
-    await expect(service.getProjectRecommendations(USER)).resolves.toEqual([]);
+    await expect(recommend(service)).resolves.toEqual([]);
     expect(fetchMock.mock.calls.map((_c, i) => body(i).model)).toEqual([
       'llama-3.3-70b-versatile',
       'qwen/qwen3-32b',
@@ -248,7 +259,7 @@ describe('RecommendationsService: malformed model output and fallback', () => {
   it('asks reasoning models to hide their reasoning, and only them', async () => {
     const { service } = build();
     fetchMock.mockImplementation(() => llmResponse('nope'));
-    await service.getProjectRecommendations(USER);
+    await recommend(service);
     expect(body(0).reasoning_format).toBeUndefined();
     expect(body(1).reasoning_format).toBe('hidden');
     expect(body(2).reasoning_format).toBe('hidden');
@@ -262,7 +273,7 @@ describe('RecommendationsService: malformed model output and fallback', () => {
     fetchMock.mockImplementation((u: string) =>
       u.includes('groq') ? llmResponse('nope') : good(),
     );
-    const result = await service.getProjectRecommendations(USER);
+    const result = await recommend(service);
     expect(result).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(url(3)).toBe(
@@ -279,7 +290,7 @@ describe('RecommendationsService: malformed model output and fallback', () => {
       LLM_MODEL: ' gemini-a , gemini-b ',
     });
     fetchMock.mockImplementationOnce(() => llmResponse('nope')).mockImplementation(good);
-    await service.getProjectRecommendations(USER);
+    await recommend(service);
     expect(url(0)).toContain('generativelanguage');
     expect([body(0).model, body(1).model]).toEqual(['gemini-a', 'gemini-b']);
   });
@@ -287,7 +298,118 @@ describe('RecommendationsService: malformed model output and fallback', () => {
   it('treats an unknown LLM_PROVIDER as groq', async () => {
     const { service } = build({ LLM_PROVIDER: 'bogus', GROQ_API_KEY: 'k' });
     fetchMock.mockImplementation(good);
-    await service.getProjectRecommendations(USER);
+    await recommend(service);
     expect(url(0)).toContain('api.groq.com');
+  });
+});
+
+describe('RecommendationsService: cache-aside', () => {
+  const good = () =>
+    llmResponse(JSON.stringify({ recommendations: [{ projectId: 'p1', reasons: ['ok'] }] }));
+
+  it('misses, then hits without calling the LLM again', async () => {
+    const { service } = build();
+    fetchMock.mockImplementation(good);
+    const first = await service.getProjectRecommendations(USER);
+    const second = await service.getProjectRecommendations(USER);
+    expect([first.cache, second.cache]).toEqual(['MISS', 'HIT']);
+    expect(second.items).toEqual(first.items);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('misses when the profile changes', async () => {
+    const { service, profiles } = build();
+    fetchMock.mockImplementation(good);
+    await service.getProjectRecommendations(USER);
+    profiles.findByUserId.mockResolvedValue({
+      skills: [{ name: 'Go' }],
+      interests: [],
+      bio: 'changed',
+    });
+    const again = await service.getProjectRecommendations(USER);
+    expect(again.cache).toBe('MISS');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('misses when the candidate project set changes', async () => {
+    const { service, projects } = build();
+    fetchMock.mockImplementation(good);
+    await service.getProjectRecommendations(USER);
+    projects.findAll.mockResolvedValue({ projects: [project('p1'), project('p9')], total: 2 });
+    expect((await service.getProjectRecommendations(USER)).cache).toBe('MISS');
+  });
+
+  it('misses after the entry is deleted (profile invalidation)', async () => {
+    const { service, cache } = build();
+    fetchMock.mockImplementation(good);
+    await service.getProjectRecommendations(USER);
+    await cache.del(RecommendationsService.cacheKey('u1'));
+    expect((await service.getProjectRecommendations(USER)).cache).toBe('MISS');
+  });
+
+  it('never caches failures', async () => {
+    const { service } = build();
+    fetchMock.mockImplementation(() => llmResponse('nope'));
+    await service.getProjectRecommendations(USER);
+    fetchMock.mockClear();
+    fetchMock.mockImplementation(good);
+    const retry = await service.getProjectRecommendations(USER);
+    expect(retry.cache).toBe('MISS');
+    expect(retry.items).toHaveLength(1);
+  });
+
+  it('caches a successful empty answer', async () => {
+    const { service } = build();
+    fetchMock.mockImplementation(() => llmResponse('{"recommendations":[]}'));
+    await service.getProjectRecommendations(USER);
+    expect((await service.getProjectRecommendations(USER)).cache).toBe('HIT');
+  });
+
+  it('serves each user from their own entry', async () => {
+    const { service } = build();
+    fetchMock.mockImplementation(good);
+    await service.getProjectRecommendations(USER);
+    expect((await service.getProjectRecommendations({ id: 'u2' } as never)).cache).toBe('MISS');
+  });
+
+  it('treats corrupt or mismatched entries as a miss', async () => {
+    const { service, cache } = build();
+    fetchMock.mockImplementation(good);
+    await cache.set(RecommendationsService.cacheKey('u1'), '{not json', 60);
+    expect((await service.getProjectRecommendations(USER)).cache).toBe('MISS');
+    await cache.set(RecommendationsService.cacheKey('u1'), JSON.stringify({ hash: 'x', recommendations: [] }), 60);
+    expect((await service.getProjectRecommendations(USER)).cache).toBe('MISS');
+  });
+
+  it('falls through to the LLM when the cache store is down', async () => {
+    const down: CacheStore = {
+      kind: 'redis',
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue(undefined),
+      del: jest.fn().mockResolvedValue(undefined),
+      health: jest.fn().mockResolvedValue('down'),
+    };
+    const { service } = build({ GROQ_API_KEY: 'k' }, down);
+    fetchMock.mockImplementation(good);
+    const result = await service.getProjectRecommendations(USER);
+    expect(result.items).toHaveLength(1);
+    expect(result.cache).toBe('MISS');
+  });
+
+  it('uses the configured TTL', async () => {
+    const store: CacheStore = {
+      kind: 'memory',
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue(undefined),
+      del: jest.fn(),
+      health: jest.fn(),
+    };
+    const { service } = build(
+      { GROQ_API_KEY: 'k', RECOMMENDATIONS_CACHE_TTL_SECONDS: '90' },
+      store,
+    );
+    fetchMock.mockImplementation(good);
+    await service.getProjectRecommendations(USER);
+    expect(store.set).toHaveBeenCalledWith('rec:u1', expect.any(String), 90);
   });
 });

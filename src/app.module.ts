@@ -12,6 +12,10 @@ import { HealthController } from './health/health.controller';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
+import type Redis from 'ioredis';
+import { CacheModule } from './cache/cache.module';
+import { REDIS_CLIENT } from './cache/cache.types';
+import { RedisThrottlerStorage } from './cache/redis-throttler.storage';
 import { entities } from './database/entities';
 
 // --- Import ALL Feature Modules ---
@@ -41,14 +45,19 @@ import { RecommendationsModule } from '@/recommendations/recommendations.module'
       inject: [ConfigService],
       useFactory: httpLogging,
     }),
+    CacheModule,
     ThrottlerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => [
-        {
-          ttl: config.get<number>('THROTTLE_TTL_MS') ?? 60_000,
-          limit: config.get<number>('THROTTLE_LIMIT') ?? 120,
-        },
-      ],
+      imports: [CacheModule],
+      inject: [ConfigService, REDIS_CLIENT],
+      useFactory: (config: ConfigService, redis: Redis | null) => ({
+        throttlers: [
+          {
+            ttl: config.get<number>('THROTTLE_TTL_MS') ?? 60_000,
+            limit: config.get<number>('THROTTLE_LIMIT') ?? 120,
+          },
+        ],
+        ...(redis && { storage: new RedisThrottlerStorage(redis) }),
+      }),
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule], // Import ConfigModule here as well

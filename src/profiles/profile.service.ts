@@ -14,6 +14,7 @@ import {
   CompleteSignupProfileDto,
   UserProfileDto,
 } from './dto/profile.dto';
+import { CACHE_STORE, CacheStore } from '../cache/cache.types';
 import { UserService } from '@users/user.service';
 import { SkillService } from '@skills/skill.service';
 import { InterestService } from '@interests/interest.service';
@@ -39,8 +40,13 @@ export class ProfileService {
     private readonly userService: UserService,
     private readonly skillService: SkillService,
     private readonly interestService: InterestService,
-    // WorkExperienceService is not directly needed here as experiences are managed via their own controller
+    @Inject(CACHE_STORE) private readonly cache: CacheStore,
   ) {}
+
+  /** Recommendations depend on the profile, so drop the cached ones when it changes. */
+  private invalidateRecommendations(userId: string): Promise<void> {
+    return this.cache.del(`rec:${userId}`);
+  }
 
   /**
    * Finds a profile by User ID.
@@ -135,7 +141,9 @@ export class ProfileService {
 
     // 6. Save the updated profile (TypeORM handles join table updates)
     try {
-      return await this.profileRepository.save(profile);
+      const saved = await this.profileRepository.save(profile);
+      await this.invalidateRecommendations(userId);
+      return saved;
     } catch (error) {
       this.logger.error(`Error updating profile for user ${userId}:`);
       throw new InternalServerErrorException('Failed to update profile.');
@@ -163,7 +171,9 @@ export class ProfileService {
     );
 
     try {
-      return await this.profileRepository.save(profile);
+      const saved = await this.profileRepository.save(profile);
+      await this.invalidateRecommendations(userId);
+      return saved;
     } catch (error) {
       this.logger.error(`Error completing signup profile for user ${userId}:`);
       throw new InternalServerErrorException(

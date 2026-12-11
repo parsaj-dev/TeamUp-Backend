@@ -1,5 +1,7 @@
-import { Injectable, Logger, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { Inject, Injectable, Logger, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CACHE_STORE, CacheStore } from '../cache/cache.types';
 import { UserService } from '@users/user.service';
 import { ProfileService } from '@profiles/profile.service';
 import { ProjectService } from '@projects/project.service';
@@ -42,6 +44,12 @@ const LLM_TIMEOUT_MS = 8_000;
 
 const REASONING_MODEL_PATTERN = /gpt-oss|qwen3|deepseek-r1/i;
 
+export interface RecommendationResult {
+  items: RecommendedProjectDto[];
+  /** HIT when the LLM output came from the cache. */
+  cache: 'HIT' | 'MISS';
+}
+
 interface ChainEntry {
   provider: LlmProvider;
   baseUrl: string;
@@ -54,13 +62,18 @@ export class RecommendationsService {
   private readonly logger = new Logger(RecommendationsService.name);
   /** Ordered attempts: the configured provider's models, then the other provider's (if it has a key). */
   private readonly chain: ChainEntry[];
+  private readonly cacheTtlSeconds: number;
 
   constructor(
     private readonly configService: ConfigService,
     private readonly userService: UserService,
     private readonly profileService: ProfileService,
     private readonly projectService: ProjectService,
+    @Inject(CACHE_STORE) private readonly cache: CacheStore,
   ) {
+    this.cacheTtlSeconds = Number(
+      this.configService.get('RECOMMENDATIONS_CACHE_TTL_SECONDS') ?? 21_600,
+    );
     const configured = (this.configService.get<string>('LLM_PROVIDER') ?? 'groq').toLowerCase();
     const primary: LlmProvider = configured in PROVIDER_DEFAULTS ? (configured as LlmProvider) : 'groq';
     const secondary: LlmProvider = primary === 'groq' ? 'gemini' : 'groq';
@@ -93,10 +106,15 @@ export class RecommendationsService {
     );
   }
 
-  async getProjectRecommendations(user: User): Promise<RecommendedProjectDto[]> {
+  /** Cache key for a user's recommendations; one entry per user, validated by an input hash. */
+  static cacheKey(userId: string): string {
+    return `rec:${userId}`;
+  }
+
+  async getProjectRecommendations(user: User): Promise<RecommendationResult> {
     if (this.chain.length === 0) {
       this.logger.warn('No LLM provider configured, returning empty recommendations.');
-      return [];
+      return { items: [], cache: 'MISS' };
     }
 
     // 1. Fetch User Profile Data
@@ -112,7 +130,7 @@ export class RecommendationsService {
     } catch (error) {
       if (error instanceof NotFoundException) {
         this.logger.warn(`Profile not found for user ${user.id}. Cannot generate recommendations.`);
-        return [];
+        return { items: [], cache: 'MISS' };
       }
       this.logger.error(`Failed to fetch profile for user ${user.id}`);
       throw new InternalServerErrorException('Failed to retrieve user profile for recommendations.');
@@ -130,7 +148,7 @@ export class RecommendationsService {
 
       if (candidateProjects.length === 0) {
         this.logger.log(`No candidate projects found for user ${user.id} after filtering.`);
-        return [];
+        return { items: [], cache: 'MISS' };
       }
     } catch {
       this.logger.error(`Failed to fetch candidate projects: `);
@@ -167,34 +185,53 @@ export class RecommendationsService {
             Include at most 5 recommendations (fewer if fewer projects are suitable). The "reasons" array should contain 1 or 2 short keywords (1-2 words max each, e.g., "React Skill", "Design Interest", "Web Dev") explaining the primary reason(s). Do not include projects that are a poor match. If none are suitable, return { "recommendations": [] }.
         `;
 
-    // 5. Call the LLM. Recommendations are a non-critical enhancement, so any
-    // failure (quota, malformed response, outage) degrades to an empty list
-    // rather than failing the Discover page with a 500.
-    let recommendations: LlmRecommendation[];
-    try {
-      this.logger.log(`Requesting recommendations for user ${user.id}...`);
-      recommendations = await this.requestRecommendations(prompt);
-      this.logger.log(`Received ${recommendations.length} recommendations for user ${user.id}.`);
-    } catch {
-      this.logger.error(`LLM call failed for user ${user.id}`);
-      return [];
+    // 5. Cache-aside around the LLM call. The key is per user; the stored hash is
+    // the prompt itself (profile + candidate set), so any change to the inputs
+    // is a miss even without an explicit invalidation.
+    const cacheKey = RecommendationsService.cacheKey(user.id);
+    const inputHash = createHash('sha256').update(prompt).digest('hex');
+    let recommendations: LlmRecommendation[] | null = null;
+    let cacheStatus: 'HIT' | 'MISS' = 'MISS';
+
+    const cached = await this.readCache(cacheKey, inputHash);
+    if (cached) {
+      recommendations = cached;
+      cacheStatus = 'HIT';
+    } else {
+      // Recommendations are a non-critical enhancement, so any failure (quota,
+      // malformed response, outage) degrades to an empty list rather than a 500.
+      // Failures are never cached.
+      try {
+        this.logger.log(`Requesting recommendations for user ${user.id}...`);
+        recommendations = await this.requestRecommendations(prompt);
+        this.logger.log(`Received ${recommendations.length} recommendations for user ${user.id}.`);
+      } catch {
+        this.logger.error(`LLM call failed for user ${user.id}`);
+        return { items: [], cache: 'MISS' };
+      }
+
+      // Trust nothing from the model: keep only candidate projects, once each, at most 5.
+      const candidateIds = new Set(candidateProjects.map(p => p.id));
+      const seen = new Set<string>();
+      recommendations = recommendations
+        .filter(rec => {
+          if (typeof rec?.projectId !== 'string' || !candidateIds.has(rec.projectId) || seen.has(rec.projectId)) {
+            return false;
+          }
+          seen.add(rec.projectId);
+          return true;
+        })
+        .slice(0, 5);
+
+      await this.cache.set(
+        cacheKey,
+        JSON.stringify({ hash: inputHash, recommendations }),
+        this.cacheTtlSeconds,
+      );
     }
 
-    // Trust nothing from the model: keep only candidate projects, once each, at most 5.
-    const candidateIds = new Set(candidateProjects.map(p => p.id));
-    const seen = new Set<string>();
-    recommendations = recommendations
-      .filter(rec => {
-        if (typeof rec?.projectId !== 'string' || !candidateIds.has(rec.projectId) || seen.has(rec.projectId)) {
-          return false;
-        }
-        seen.add(rec.projectId);
-        return true;
-      })
-      .slice(0, 5);
-
     if (recommendations.length === 0) {
-      return [];
+      return { items: [], cache: cacheStatus };
     }
 
     // 6. Fetch full project details for the recommended projects
@@ -216,13 +253,25 @@ export class RecommendationsService {
     });
 
     // 7. Combine details with reasons
-    return recommendations
+    const items = recommendations
       .map(rec => {
         const projectDto = projectDetailsMap.get(rec.projectId);
         const reasons = Array.isArray(rec.reasons) ? rec.reasons.slice(0, 2) : []; // Max 2 reasons
         return projectDto ? { project: projectDto, reasons } : null;
       })
       .filter((rec): rec is RecommendedProjectDto => rec !== null);
+    return { items, cache: cacheStatus };
+  }
+
+  private async readCache(key: string, hash: string): Promise<LlmRecommendation[] | null> {
+    const raw = await this.cache.get(key);
+    if (!raw) return null;
+    try {
+      const entry = JSON.parse(raw) as { hash?: string; recommendations?: LlmRecommendation[] };
+      return entry.hash === hash && Array.isArray(entry.recommendations) ? entry.recommendations : null;
+    } catch {
+      return null;
+    }
   }
 
   // Tries each configured model in order, falling through to the next on any

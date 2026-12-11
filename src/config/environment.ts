@@ -68,6 +68,15 @@ export function validateEnvironment(env: Record<string, string | undefined>) {
     if (value && !isHttpUrl(value))
       errors.push(`${key} must be an HTTP(S) URL`);
   }
+  if (env.REDIS_URL && !/^rediss?:\/\//.test(env.REDIS_URL)) {
+    errors.push('REDIS_URL must start with redis:// or rediss://');
+  }
+  if (
+    env.RECOMMENDATIONS_CACHE_TTL_SECONDS &&
+    !/^[1-9]\d*$/.test(env.RECOMMENDATIONS_CACHE_TTL_SECONDS)
+  ) {
+    errors.push('RECOMMENDATIONS_CACHE_TTL_SECONDS must be a positive integer');
+  }
   if (
     env.LLM_PROVIDER &&
     !['groq', 'gemini'].includes(env.LLM_PROVIDER.toLowerCase())

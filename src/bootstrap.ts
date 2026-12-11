@@ -38,7 +38,7 @@ export function configureApp(
   );
   app.enableCors({
     origin: parseCorsOrigins(config.getOrThrow<string>('CORS_ORIGIN')),
-    exposedHeaders: [REQUEST_ID_HEADER],
+    exposedHeaders: [REQUEST_ID_HEADER, 'x-cache'],
   });
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalPipes(
