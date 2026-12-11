@@ -41,9 +41,10 @@ export class RecommendationsController {
     @CurrentUser() user: User,
     @Res({ passthrough: true }) res: Response,
   ): Promise<RecommendedProjectDto[]> {
-    const { items, cache } =
+    const { items, cache, source } =
       await this.recommendationsService.getProjectRecommendations(user);
     res.setHeader('x-cache', cache);
+    res.setHeader('x-recommendations-source', source);
     return items;
   }
 }

@@ -53,10 +53,60 @@ const LLM_TIMEOUT_MS = 8_000;
 
 const REASONING_MODEL_PATTERN = /gpt-oss|qwen3|deepseek-r1/i;
 
+/**
+ * Deterministic ranking used when no model answers: a project scores 3 for each
+ * of the user's skills it asks for and 2 for each of the user's interests that
+ * appears in its tags, title or description. Projects with no overlap are left out.
+ */
+export function rankByProfile(
+  profile: { skills: string[]; interests: string[] },
+  candidates: Pick<
+    Project,
+    'id' | 'title' | 'description' | 'requiredSkills' | 'tags'
+  >[],
+): LlmRecommendation[] {
+  const norm = (value: string) => value.trim().toLowerCase();
+  const scored = candidates.map((project, index) => {
+    const required = new Set((project.requiredSkills ?? []).map(norm));
+    const tags = (project.tags ?? []).map(norm);
+    const text = norm(`${project.title} ${project.description ?? ''}`);
+    const skills = profile.skills.filter((skill) => required.has(norm(skill)));
+    const interests = profile.interests.filter((interest) => {
+      const needle = norm(interest);
+      if (!needle) return false;
+      const inTags = tags.some(
+        (tag) =>
+          tag === needle ||
+          (needle.length > 2 && tag.includes(needle)) ||
+          (tag.length > 2 && needle.includes(tag)),
+      );
+      // Whole words only in free text, so "AI" does not match "maintained".
+      const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return inTags || new RegExp(`\\b${escaped}\\b`).test(text);
+    });
+    return {
+      index,
+      projectId: project.id,
+      score: skills.length * 3 + interests.length * 2,
+      reasons: [
+        ...skills.map((skill) => `${skill} Skill`),
+        ...interests.map((interest) => `${interest} Interest`),
+      ].slice(0, 2),
+    };
+  });
+  return scored
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 5)
+    .map(({ projectId, reasons }) => ({ projectId, reasons }));
+}
+
 export interface RecommendationResult {
   items: RecommendedProjectDto[];
   /** HIT when the LLM output came from the cache. */
   cache: 'HIT' | 'MISS';
+  /** llm: ranked by the model. rules: ranked by skill and interest overlap because no model answered. */
+  source: 'llm' | 'rules';
 }
 
 interface ChainEntry {
@@ -131,13 +181,6 @@ export class RecommendationsService {
   }
 
   async getProjectRecommendations(user: User): Promise<RecommendationResult> {
-    if (this.chain.length === 0) {
-      this.logger.warn(
-        'No LLM provider configured, returning empty recommendations.',
-      );
-      return { items: [], cache: 'MISS' };
-    }
-
     // 1. Fetch User Profile Data
     let userProfileData: {
       skills: string[];
@@ -165,7 +208,7 @@ export class RecommendationsService {
         this.logger.warn(
           `Profile not found for user ${user.id}. Cannot generate recommendations.`,
         );
-        return { items: [], cache: 'MISS' };
+        return { items: [], cache: 'MISS', source: 'llm' };
       }
       this.logger.error(`Failed to fetch profile for user ${user.id}`);
       throw new InternalServerErrorException(
@@ -195,7 +238,7 @@ export class RecommendationsService {
         this.logger.log(
           `No candidate projects found for user ${user.id} after filtering.`,
         );
-        return { items: [], cache: 'MISS' };
+        return { items: [], cache: 'MISS', source: 'llm' };
       }
     } catch {
       this.logger.error(`Failed to fetch candidate projects: `);
@@ -244,14 +287,22 @@ export class RecommendationsService {
     let recommendations: LlmRecommendation[] | null = null;
     let cacheStatus: 'HIT' | 'MISS' = 'MISS';
 
-    const cached = await this.readCache(cacheKey, inputHash);
-    if (cached) {
+    let source: 'llm' | 'rules' = 'llm';
+
+    const cached =
+      this.chain.length > 0 ? await this.readCache(cacheKey, inputHash) : null;
+    if (this.chain.length === 0) {
+      this.logger.warn('No LLM provider configured, ranking by profile rules.');
+      recommendations = rankByProfile(userProfileData, candidateProjects);
+      source = 'rules';
+    } else if (cached) {
       recommendations = cached;
       cacheStatus = 'HIT';
     } else {
-      // Recommendations are a non-critical enhancement, so any failure (quota,
-      // malformed response, outage) degrades to an empty list rather than a 500.
-      // Failures are never cached.
+      // Recommendations must not depend on a third party being up: on any LLM
+      // failure (bad key, quota, malformed response, outage) rank by skill and
+      // interest overlap instead. Fallback answers are never cached, so the
+      // model is asked again on the next request.
       try {
         this.logger.log(`Requesting recommendations for user ${user.id}...`);
         recommendations = await this.requestRecommendations(prompt);
@@ -259,10 +310,15 @@ export class RecommendationsService {
           `Received ${recommendations.length} recommendations for user ${user.id}.`,
         );
       } catch {
-        this.logger.error(`LLM call failed for user ${user.id}`);
-        return { items: [], cache: 'MISS' };
+        this.logger.error(
+          `LLM call failed for user ${user.id}, ranking by profile rules.`,
+        );
+        recommendations = rankByProfile(userProfileData, candidateProjects);
+        source = 'rules';
       }
+    }
 
+    if (source === 'llm' && cacheStatus === 'MISS') {
       // Trust nothing from the model: keep only candidate projects, once each, at most 5.
       const candidateIds = new Set(candidateProjects.map((p) => p.id));
       const seen = new Set<string>();
@@ -288,7 +344,7 @@ export class RecommendationsService {
     }
 
     if (recommendations.length === 0) {
-      return { items: [], cache: cacheStatus };
+      return { items: [], cache: cacheStatus, source };
     }
 
     // 6. Fetch full project details for the recommended projects
@@ -322,7 +378,7 @@ export class RecommendationsService {
         return projectDto ? { project: projectDto, reasons } : null;
       })
       .filter((rec): rec is RecommendedProjectDto => rec !== null);
-    return { items, cache: cacheStatus };
+    return { items, cache: cacheStatus, source };
   }
 
   private async readCache(
@@ -358,8 +414,9 @@ export class RecommendationsService {
           this.logger.warn(`Recommendations served by fallback ${label}.`);
         }
         return recs;
-      } catch {
-        this.logger.warn(`Recommendation model ${label} failed.`);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'unknown error';
+        this.logger.warn(`Recommendation model ${label} failed: ${reason}`);
         failures.push(label);
       }
     }
