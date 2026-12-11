@@ -1,9 +1,9 @@
-# TeamUp handoff (backend + frontend), 2026-12-11
+# TeamUp handoff (backend + frontend), 2026-12-11 (second session)
 
-**Start:** Everything from the 2026-12-10 run is merged and live (backend PRs #34, #36; frontend PR #53). Next, in this order: (1) find out why the demo user's recommendations on Discover come back empty ("No specific recommendations found for you right now"): call `GET /recommendations/projects` as the demo user and read the Vercel logs; suspects are the "exclude projects the user already joined" change, the 8 s LLM timeout, or a retired Groq model; (2) on phones the floating "Demo mode" pill overlaps card titles on Discover and the lower part of the project page: give it clearance without moving other elements; (3) take Parsa's further notes on the polish (his words are below; his button rule, white labels on blue buttons and blue labels on white buttons, is already live from frontend PR #54); (4) ask him for a long-lived Vercel token, since the one in GitHub secrets expires within hours of 2026-12-10 20:30 MST and CI deploys then skip.
+**Start:** Everything through 2026-12-11 is merged and live (backend PR #39, frontend PR #55 on top of the 2026-12-10 work). Next, in this order: (1) Parsa to replace the Groq API key: production recommendations are served by the rule-based fallback (`x-recommendations-source: rules`) because every model call fails, and the local `.env` key gets 401 "Invalid API Key" from Groq; new key from https://console.groq.com/keys, then `vercel env rm GROQ_API_KEY production` / `vercel env add GROQ_API_KEY production` and redeploy; (2) his yes or no on the Privacy page "Alberta, Canada" line; (3) his review of the new backgrounds and the dark scheme.
 
 ## What is live
-- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at dfd079a). Deploys on push to main after lint, typecheck, unit tests and build pass.
+- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 177b1c8). Deploys on push to main after lint, typecheck, unit tests and build pass.
 - API: https://teamup-api.vercel.app (Vercel Hobby, project `teamup-api`, account `parsa-j42`, team id `team_Pl6buJFhk3o8pZqoPaAG2vIl`, project id `prj_DljBDXREutlqu9vSn48HmTeoMXyh`, region pdx1). `/health`, `/health/ready`, `/docs`. CI on main migrates the database, then builds and deploys.
 - Database: the existing Neon project (us-west-2), baselined into TypeORM migrations, reseeded daily by "Daily seed reset".
 - Auth: Cognito pool `ca-central-1_Cc2EVWNjo`, unchanged.
@@ -15,8 +15,8 @@
 - Live click-through at 1440x900 and 390x844 with screenshots in `../shots/after-live/`. Try Demo is visible on phones.
 
 ## Known issues
-- Recommendations empty for the demo user (see Start).
-- "Demo mode" pill overlaps content on phones (see Start).
+- Recommendations come from the rule-based ranking, not the LLM, until the Groq key is replaced (see Start). Vercel logs show no app-level log lines for these requests, only the request line, so the failure reason was inferred from the response time and the local key, not read from production logs.
+- Dark scheme: every page was screenshotted at 1440 and 390, but modals, menus, the CapCon page and form error states were not checked in dark. Member action icons on "My Project Details" are faint in dark.
 - Deep links (`/discover`, `/project/<id>`) return HTTP 404 from GitHub Pages before the SPA takes over through 404.html; pages render, link previews and crawlers see 404.
 - `GET /projects` ignores `status`; Discover filters status client-side.
 - Accepting an application writes membership and status in two steps without a transaction.
@@ -27,7 +27,7 @@
 - Vercel needs `src/main.ts` to import `NestFactory` itself and does not resolve tsconfig path aliases: code under `src/` uses relative imports (ESLint enforces it; `/home/user/Programming/teamup/relativize-imports.py` rewrites them).
 
 ## Left for Parsa
-- Vercel token: create at https://vercel.com/account/tokens, then `gh secret set VERCEL_TOKEN -R parsaj-dev/TeamUp-Backend`. Optional: 2FA on Vercel.
+- Vercel token: the CI deploy still succeeded on 2026-12-11 (run 48749889166), so the token in GitHub secrets was valid then; if a deploy starts skipping, create one at https://vercel.com/account/tokens, then `gh secret set VERCEL_TOKEN -R parsaj-dev/TeamUp-Backend`. Optional: 2FA on Vercel.
 - Optional free Upstash Redis (no card): add its `rediss://` URL as `REDIS_URL` in Vercel; without it the API uses the in-memory cache, so do not claim Redis in production until then.
 - DNS (not touched): `api.teamup.parsaj.dev` still has `A 35.212.166.11` (dead VM). Delete it, or make it `CNAME api.teamup -> cname.vercel-dns.com` (DNS only) and run `vercel domains add api.teamup.parsaj.dev teamup-api`. `teamup.parsaj.dev` stays `CNAME -> parsaj-dev.github.io`, DNS only.
 - The GCP e2-micro VM is still running on a card-backed account and does nothing: delete it in the GCP console.
@@ -39,7 +39,7 @@
 - Hosting cost: zero (GitHub Pages, Vercel Hobby, Neon free, Cognito free tier, Groq free tier).
 
 ## Screenshots
-`/home/user/Programming/teamup/shots/`: `before/` (broken site), `live-2026-12-10/` (API restored, old UI), `polish/` (same-screen before/after pairs per page at 390 and 1440, local stack), `after-live/` (live site, new UI).
+`/home/user/Programming/teamup/shots/`: `before/` (broken site), `live-2026-12-10/` (API restored, old UI), `polish/` (same-screen before/after pairs per page at 390 and 1440, local stack), `after-live/` (live site, new UI), `bg/` (2026-12-11 backgrounds: `before/`, `after/`, `after-dark/` from the live site, `share/` comparison sheets, and `shoot.mjs`, which screenshots every page: `node shoot.mjs <baseURL> <outDir> [light|dark]`).
 
 ## Parsa's words and where each stands
 - 261210-201949-8307#1 "Make TeamUp live, working and portfolio-ready, backend and frontend in full ...": done except the known issues above; skill gaps and case-study numbers reported in the run's final message.
@@ -51,3 +51,9 @@ Node: `export PATH=/nix/store/zm0k3k5802qlww0llyl13s7hiw0jd6yl-nodejs-24.18.1/bi
 
 ## Button colours (Parsa, 2026-12-11)
 "I liked the white text om blue button blue text on white button". Done in frontend PR #54: `autoContrast` off in `src/theme.ts`, secondary (`variant="default"`) buttons get the brand-blue label and border in `src/global.css`, and `e2e/axe.spec.ts` skips the contrast rule for brand-coloured controls only. Keep this rule in any later polish.
+
+## Backgrounds and dark scheme (2026-12-11, frontend PR #55)
+Parsa: "the backgrounds look cheap, very amateur" - wanted restrained, consistent across pages, good in light and dark, nothing flashy. Done as one system: pages never paint their own background. The canvas (`--tu-bg`), one soft brand glow at the top of the document (`--tu-glow`, on `body`), surfaces (`--tu-surface`) and hairlines are tokens in `src/global.css`; `GradientBackground` became `FullBleed` (layout only, `tone="band"` for one surface strip per page). Dark follows the system setting, toggle in the footer; it mirrors the gray and brand scales under `[data-mantine-color-scheme="dark"]`, so use `var(--mantine-color-gray-N)` / `var(--tu-*)` in components, never `theme.colors.*` hex, `white` or `black`. `c="black"` is fine (it flips in dark). The "Demo mode" pill sits in the header below the `sm` breakpoint and floats bottom-right above it.
+
+## Recommendations fallback (2026-12-11, backend PR #39)
+On any LLM failure or missing key, `rankByProfile` in `src/recommendations/recommendations.service.ts` ranks candidates by skill and interest overlap; fallback answers are not cached. Response header `x-recommendations-source` is `llm` or `rules`.
