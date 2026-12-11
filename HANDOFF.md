@@ -1,9 +1,9 @@
 # TeamUp handoff (backend + frontend), 2026-12-11 (second session)
 
-**Start:** Everything through 2026-12-11 is merged and live (backend PRs #39 and #40, frontend PRs #55, #56 and #57 on top of the 2026-12-10 work). Open: Parsa's call on whether visitors with no saved theme choice should always open dark (see the theme section below); left as built until he answers.
+**Start:** Everything through 2026-12-11 is merged and live (backend PRs #39 and #40, frontend PRs #55 to #58 on top of the 2026-12-10 work). Nothing is waiting on Parsa for the overhaul; open items are under Known issues and Left for Parsa.
 
 ## What is live
-- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 6c6a4c2). Deploys on push to main after lint, typecheck, unit tests and build pass.
+- Site: https://teamup.parsaj.dev (GitHub Pages, frontend `main` at 0433594). Deploys on push to main after lint, typecheck, unit tests and build pass.
 - API: https://teamup-api.vercel.app (Vercel Hobby, project `teamup-api`, account `parsa-j42`, team id `team_Pl6buJFhk3o8pZqoPaAG2vIl`, project id `prj_DljBDXREutlqu9vSn48HmTeoMXyh`, region pdx1). `/health`, `/health/ready`, `/docs`. CI on main migrates the database, then builds and deploys.
 - Database: the existing Neon project (us-west-2), baselined into TypeORM migrations, reseeded daily by "Daily seed reset".
 - Auth: Cognito pool `ca-central-1_Cc2EVWNjo`, unchanged.
@@ -66,3 +66,6 @@ Parsa asked for a smaller navbar logo. Height 57 -> 40 in `NavBar.tsx`; logo, na
 
 ## Groq key, models and Redis cache (2026-12-11, backend PR #40)
 Parsa approved finishing the Groq/Vercel/Redis work. `GROQ_API_KEY` in Vercel production was overwritten from keyvault `groq` (`vercel env add GROQ_API_KEY production --sensitive --force`, value piped from `keyvault run`; `vercel env rm` refuses without a human). Groq had retired `llama-3.3-70b-versatile` and `qwen/qwen3-32b` (404), so the default chain is now `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`. Verified live after the CI deploy of d2b4fee: first call `x-cache: MISS`, `x-recommendations-source: llm` (3.0 s), next two `HIT` (0.3 s); key `rec:<demo user id>` present in Upstash with a 6 h TTL. If recommendations go back to `rules`, check Groq's model list first (`GET /openai/v1/models`).
+
+## Dark by default (2026-12-11, frontend PR #58)
+Parsa: "TeamUp dark by default for everyone." A visitor with no saved choice opens dark whatever their system says; a saved toggle choice wins. `defaultColorScheme = 'dark'` in `App.tsx`, mirrored by the inline script in `index.html`. This supersedes the "saved, then system, then dark" order described above. Verified live under system light, dark and no-preference: first visit dark, toggle switches to light, the choice survives a reload. The production e2e suite, axe checks included, now runs in dark: 26 passed (run 48769182130), which also covers the backend deploy of d2b4fee.
