@@ -43,7 +43,10 @@ describe('UserService.createOrUpdateFromCognito', () => {
     users.findOne.mockResolvedValueOnce(existing);
     const user = await service.createOrUpdateFromCognito(claims, false);
     expect(user).toBe(existing);
-    expect(existing).toMatchObject({ email: 'ann@example.com', firstName: 'Ann' });
+    expect(existing).toMatchObject({
+      email: 'ann@example.com',
+      firstName: 'Ann',
+    });
     expect(users.create).not.toHaveBeenCalled();
   });
 
@@ -97,7 +100,9 @@ describe('UserService lookups and updates', () => {
   it('findOne 404s for an unknown id', async () => {
     const { service, users } = build();
     users.findOne.mockResolvedValue(null);
-    await expect(service.findOne('x')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.findOne('x')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('findAllSimplified exposes only the public fields', async () => {
@@ -124,7 +129,9 @@ describe('UserService lookups and updates', () => {
   it('findOneMapped includes the profile only when asked and present', async () => {
     const { service, users } = build();
     users.findOne.mockResolvedValue({ id: 'u1', profile: { id: 'pr' } });
-    expect((await service.findOneMapped('u1', true)).profile).toEqual({ id: 'pr' });
+    expect((await service.findOneMapped('u1', true)).profile).toEqual({
+      id: 'pr',
+    });
     expect((await service.findOneMapped('u1', false)).profile).toBeUndefined();
     users.findOne.mockResolvedValue({ id: 'u1', profile: null });
     expect((await service.findOneMapped('u1', true)).profile).toBeUndefined();
@@ -132,7 +139,11 @@ describe('UserService lookups and updates', () => {
 
   it('findOneMapped returns email and sub only when includePrivate is set', async () => {
     const { service, users } = build();
-    users.findOne.mockResolvedValue({ id: 'u1', email: 'a@b.c', cognitoSub: 's' });
+    users.findOne.mockResolvedValue({
+      id: 'u1',
+      email: 'a@b.c',
+      cognitoSub: 's',
+    });
     const pub = await service.findOneMapped('u1');
     expect(pub.email).toBeUndefined();
     expect(pub.cognitoSub).toBeUndefined();
@@ -142,7 +153,12 @@ describe('UserService lookups and updates', () => {
 
   it('updateUserCoreInfo only applies non-empty values', async () => {
     const { service, users } = build();
-    const user = { id: 'u1', firstName: 'A', lastName: 'B', preferredUsername: 'p' };
+    const user = {
+      id: 'u1',
+      firstName: 'A',
+      lastName: 'B',
+      preferredUsername: 'p',
+    };
     users.findOne.mockResolvedValue(user);
     await service.updateUserCoreInfo('u1', { firstName: 'Z', lastName: '' });
     expect(user).toMatchObject({ firstName: 'Z', lastName: 'B' });

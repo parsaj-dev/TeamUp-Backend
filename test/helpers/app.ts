@@ -67,8 +67,8 @@ export async function startApp(
   const server = app.getHttpServer();
   const as = (name: string): Person => {
     const token = cognito.tokenFor(name);
-    const withAuth = (method: 'get' | 'post' | 'patch' | 'put' | 'delete') =>
-      (url: string) =>
+    const withAuth =
+      (method: 'get' | 'post' | 'patch' | 'put' | 'delete') => (url: string) =>
         request(server)[method](url).set('Authorization', `Bearer ${token}`);
     return {
       name,

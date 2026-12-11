@@ -8,11 +8,11 @@ import {
   OneToMany,
   JoinColumn,
 } from 'typeorm';
-import { User } from '@users/user.entity';
+import { User } from '../users/user.entity';
 import { ProjectMembership } from './project-membership.entity';
-import { Milestone } from '@milestones/milestone.entity';
-import { Application } from '@applications/application.entity';
-import { Bookmark } from '@bookmarks/bookmark.entity';
+import { Milestone } from '../milestones/milestone.entity';
+import { Application } from '../applications/application.entity';
+import { Bookmark } from '../bookmarks/bookmark.entity';
 
 @Entity('projects')
 export class Project {

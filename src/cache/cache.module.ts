@@ -1,4 +1,10 @@
-import { Global, Inject, Logger, Module, OnApplicationShutdown } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  OnApplicationShutdown,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type Redis from 'ioredis';
 import { CACHE_STORE, CacheStore, REDIS_CLIENT } from './cache.types';
@@ -33,7 +39,7 @@ import { RedisCacheStore } from './redis-cache.store';
 export class CacheModule implements OnApplicationShutdown {
   constructor(@Inject(REDIS_CLIENT) private readonly client: Redis | null) {}
 
-  async onApplicationShutdown(): Promise<void> {
+  onApplicationShutdown(): void {
     if (this.client && this.client.status !== 'end') {
       this.client.disconnect();
     }

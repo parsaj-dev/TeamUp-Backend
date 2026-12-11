@@ -66,7 +66,11 @@ describe('RedisThrottlerStorage (client mocked)', () => {
       [null, hits],
       [null, pttl],
     ]);
-    const multi = { incr: jest.fn().mockReturnThis(), pttl: jest.fn().mockReturnThis(), exec };
+    const multi = {
+      incr: jest.fn().mockReturnThis(),
+      pttl: jest.fn().mockReturnThis(),
+      exec,
+    };
     return {
       status: 'ready',
       multi: jest.fn(() => multi),
@@ -75,15 +79,21 @@ describe('RedisThrottlerStorage (client mocked)', () => {
   }
 
   it('counts hits and blocks above the limit', async () => {
-    const storage = new RedisThrottlerStorage(throttleClient(3, 30_000) as never);
+    const storage = new RedisThrottlerStorage(
+      throttleClient(3, 30_000) as never,
+    );
     expect(await storage.increment('ip', 60_000, 5, 0, 'default')).toEqual({
       totalHits: 3,
       timeToExpire: 30,
       isBlocked: false,
       timeToBlockExpire: 0,
     });
-    const blocked = new RedisThrottlerStorage(throttleClient(6, 1_500) as never);
-    expect(await blocked.increment('ip', 60_000, 5, 0, 'default')).toMatchObject({
+    const blocked = new RedisThrottlerStorage(
+      throttleClient(6, 1_500) as never,
+    );
+    expect(
+      await blocked.increment('ip', 60_000, 5, 0, 'default'),
+    ).toMatchObject({
       isBlocked: true,
       timeToBlockExpire: 2,
     });
@@ -91,13 +101,22 @@ describe('RedisThrottlerStorage (client mocked)', () => {
 
   it('starts the window on the first hit', async () => {
     const c = throttleClient(1, -1);
-    const record = await new RedisThrottlerStorage(c as never).increment('ip', 60_000, 5, 0, 'default');
+    const record = await new RedisThrottlerStorage(c as never).increment(
+      'ip',
+      60_000,
+      5,
+      0,
+      'default',
+    );
     expect(c.pexpire).toHaveBeenCalledWith('throttle:default:ip', 60_000);
     expect(record.timeToExpire).toBe(60);
   });
 
   it('falls back to local counters when Redis is down', async () => {
-    const c = { status: 'wait', connect: jest.fn().mockRejectedValue(new Error('down')) };
+    const c = {
+      status: 'wait',
+      connect: jest.fn().mockRejectedValue(new Error('down')),
+    };
     const storage = new RedisThrottlerStorage(c as never);
     const first = await storage.increment('ip', 60_000, 2, 0, 'default');
     await storage.increment('ip', 60_000, 2, 0, 'default');

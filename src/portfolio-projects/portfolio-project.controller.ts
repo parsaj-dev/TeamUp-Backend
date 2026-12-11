@@ -1,7 +1,6 @@
 import {
   Logger,
   Controller,
-  Get,
   Post,
   Patch,
   Delete,
@@ -13,7 +12,6 @@ import {
   HttpStatus,
   InternalServerErrorException,
   NotFoundException,
-  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -28,10 +26,10 @@ import {
   UpdatePortfolioProjectDto,
   PortfolioProjectDto,
 } from './dto/portfolio-project.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
-import { ProfileService } from '@profiles/profile.service'; // To get profile ID
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
+import { ProfileService } from '../profiles/profile.service'; // To get profile ID
 import { PortfolioProject } from './portfolio-project.entity';
 
 @ApiTags('profiles') // Group under profiles
@@ -55,7 +53,9 @@ export class PortfolioProjectController {
       if (error instanceof NotFoundException) {
         throw new NotFoundException('Profile not found for the current user.');
       }
-      this.logger.error(`Error fetching profile ID for user ${user.id} in PortfolioProjectController:`);
+      this.logger.error(
+        `Error fetching profile ID for user ${user.id} in PortfolioProjectController:`,
+      );
       throw new InternalServerErrorException(
         'Failed to retrieve profile context.',
       );

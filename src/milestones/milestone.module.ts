@@ -3,9 +3,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { MilestoneService } from './milestone.service';
 import { MilestoneController } from './milestone.controller';
 import { Milestone } from './milestone.entity';
-import { AuthModule } from '@auth/auth.module';
-import { ProjectModule } from '@projects/project.module'; // Import ProjectModule
-import { TaskModule } from '@tasks/task.module'; // Import TaskModule for relations
+import { AuthModule } from '../auth/auth.module';
+import { ProjectModule } from '../projects/project.module'; // Import ProjectModule
+import { TaskModule } from '../tasks/task.module'; // Import TaskModule for relations
 
 @Module({
   imports: [

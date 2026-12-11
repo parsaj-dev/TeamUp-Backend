@@ -19,19 +19,19 @@ import { RedisThrottlerStorage } from './cache/redis-throttler.storage';
 import { entities } from './database/entities';
 
 // --- Import ALL Feature Modules ---
-import { AuthModule } from '@auth/auth.module';
-import { UserModule } from '@users/user.module';
-import { ProfileModule } from '@profiles/profile.module';
-import { SkillModule } from '@skills/skill.module';
-import { InterestModule } from '@interests/interest.module';
-import { WorkExperienceModule } from '@work-experiences/work-experience.module';
-import { ProjectModule } from '@projects/project.module';
-import { MilestoneModule } from '@milestones/milestone.module';
-import { TaskModule } from '@tasks/task.module';
-import { ApplicationModule } from '@applications/application.module';
-import { BookmarkModule } from '@bookmarks/bookmark.module';
-import { PortfolioProjectModule } from '@portfolio-projects/portfolio-project.module';
-import { RecommendationsModule } from '@/recommendations/recommendations.module';
+import { AuthModule } from './auth/auth.module';
+import { UserModule } from './users/user.module';
+import { ProfileModule } from './profiles/profile.module';
+import { SkillModule } from './skills/skill.module';
+import { InterestModule } from './interests/interest.module';
+import { WorkExperienceModule } from './work-experiences/work-experience.module';
+import { ProjectModule } from './projects/project.module';
+import { MilestoneModule } from './milestones/milestone.module';
+import { TaskModule } from './tasks/task.module';
+import { ApplicationModule } from './applications/application.module';
+import { BookmarkModule } from './bookmarks/bookmark.module';
+import { PortfolioProjectModule } from './portfolio-projects/portfolio-project.module';
+import { RecommendationsModule } from './recommendations/recommendations.module';
 
 @Module({
   imports: [

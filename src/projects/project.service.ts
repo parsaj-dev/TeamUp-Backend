@@ -21,14 +21,14 @@ import {
   UpdateMemberRoleDto,
   ProjectMemberDto,
 } from './dto/project-membership.dto';
-import { User } from '@users/user.entity';
-import { ProjectRole } from '@common/enums/project-role.enum';
-import { UserService } from '@users/user.service';
-import { EmbeddedUserDto } from '@users/dto/user.dto'; // For mapping
-import { Milestone } from '@milestones/milestone.entity'; // For mapping
-import { Task } from '@tasks/task.entity'; // For mapping
-import { MilestoneDto } from '@milestones/dto/milestone.dto'; // For mapping
-import { TaskDto } from '@tasks/dto/task.dto'; // For mapping
+import { User } from '../users/user.entity';
+import { ProjectRole } from '../common/enums/project-role.enum';
+import { UserService } from '../users/user.service';
+import { EmbeddedUserDto } from '../users/dto/user.dto'; // For mapping
+import { Milestone } from '../milestones/milestone.entity'; // For mapping
+import { Task } from '../tasks/task.entity'; // For mapping
+import { MilestoneDto } from '../milestones/dto/milestone.dto'; // For mapping
+import { TaskDto } from '../tasks/dto/task.dto'; // For mapping
 // import { OmitType } from '@nestjs/swagger'; // For mapping
 
 @Injectable()
@@ -89,12 +89,15 @@ export class ProjectService {
 
     // Create Milestone entities if provided
     if (milestoneInputs && milestoneInputs.length > 0) {
-      project.milestones = milestoneInputs.map(input => {
+      project.milestones = milestoneInputs.map((input) => {
         const date = new Date(input.date);
         if (isNaN(date.getTime())) {
-          throw new BadRequestException(`Invalid date format for milestone: ${input.title}`);
+          throw new BadRequestException(
+            `Invalid date format for milestone: ${input.title}`,
+          );
         }
-        return this.milestoneRepository.create({ // Use milestone repo to create
+        return this.milestoneRepository.create({
+          // Use milestone repo to create
           title: input.title,
           date: date,
           // project will be linked by cascade
@@ -108,7 +111,10 @@ export class ProjectService {
       // Re-fetch with default relations for consistent response object
       return this.findOne(savedProject.id, this.defaultProjectRelations);
     } catch (error) {
-      this.logger.error('Error creating project:');
+      this.logger.error(
+        'Error creating project:',
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to create project.');
     }
   }
@@ -161,17 +167,24 @@ export class ProjectService {
     if (skill) {
       // Simple check if skill exists in the comma-separated array (case-insensitive)
       // This works reasonably well for simple-array but might need optimization for large datasets
-      query.andWhere('LOWER(project.requiredSkills) LIKE LOWER(:skillPattern)', { skillPattern: `%${skill}%` });
+      query.andWhere(
+        'LOWER(project.requiredSkills) LIKE LOWER(:skillPattern)',
+        { skillPattern: `%${skill}%` },
+      );
     }
 
     // Updated tag filter (case-insensitive array check)
     if (tag) {
-      query.andWhere('LOWER(project.tags) LIKE LOWER(:tagPattern)', { tagPattern: `%${tag}%` });
+      query.andWhere('LOWER(project.tags) LIKE LOWER(:tagPattern)', {
+        tagPattern: `%${tag}%`,
+      });
     }
 
     // --- ADDED: Filter by mentorRequest ---
     if (mentorRequest) {
-      query.andWhere('project.mentorRequest = :mentorRequest', { mentorRequest });
+      query.andWhere('project.mentorRequest = :mentorRequest', {
+        mentorRequest,
+      });
     }
     // --- END ADDED ---
 
@@ -179,7 +192,10 @@ export class ProjectService {
       const [projects, total] = await query.getManyAndCount();
       return { projects, total };
     } catch (error) {
-      this.logger.error('Error finding projects:');
+      this.logger.error(
+        'Error finding projects:',
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to retrieve projects.');
     }
   }
@@ -252,7 +268,10 @@ export class ProjectService {
       // Re-fetch with default relations for consistent response object
       return this.findOne(updatedProject.id, this.defaultProjectRelations);
     } catch (error) {
-      this.logger.error(`Error updating project ${id}:`);
+      this.logger.error(
+        `Error updating project ${id}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to update project.');
     }
   }
@@ -347,7 +366,9 @@ export class ProjectService {
           `User ${userToAdd.firstName} is already a member of this project (concurrent add).`,
         );
       }
-      this.logger.error(`Error adding member ${addDto.userId} to project ${projectId}:`);
+      this.logger.error(
+        `Error adding member ${addDto.userId} to project ${projectId}:`,
+      );
       throw new InternalServerErrorException('Failed to add member.');
     }
   }
@@ -417,7 +438,10 @@ export class ProjectService {
     try {
       return await this.membershipRepository.save(membership);
     } catch (error) {
-      this.logger.error(`Error updating role for member ${memberUserId} in project ${projectId}:`);
+      this.logger.error(
+        `Error updating role for member ${memberUserId} in project ${projectId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to update member role.');
     }
   }

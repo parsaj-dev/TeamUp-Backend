@@ -21,9 +21,9 @@ import {
   UpdateProfileDto,
   CompleteSignupProfileDto,
 } from './dto/profile.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 
 @ApiTags('profiles')
 @Controller('profiles')

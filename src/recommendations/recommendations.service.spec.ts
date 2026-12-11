@@ -25,10 +25,9 @@ function project(id: string, extra: object = {}) {
 
 function llmResponse(content: unknown, status = 200) {
   return Promise.resolve(
-    new Response(
-      JSON.stringify({ choices: [{ message: { content } }] }),
-      { status },
-    ),
+    new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+      status,
+    }),
   );
 }
 
@@ -90,7 +89,9 @@ describe('RecommendationsService: happy path and parsing', () => {
       { project: { id: 'p1' }, reasons: ['Design'] },
     ]);
     expect(url(0)).toBe('https://api.groq.com/openai/v1/chat/completions');
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer g-key');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(
+      'Bearer g-key',
+    );
     expect(body(0).model).toBe('llama-3.3-70b-versatile');
     expect(body(0).response_format).toEqual({ type: 'json_object' });
   });
@@ -145,7 +146,11 @@ describe('RecommendationsService: happy path and parsing', () => {
     );
     const result = await recommend(service);
     expect(result.map((r) => (r.project as { id: string }).id)).toEqual([
-      'a', 'b', 'c', 'd', 'e',
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
     ]);
   });
 
@@ -168,7 +173,9 @@ describe('RecommendationsService: happy path and parsing', () => {
   it('skips recommendations whose project can no longer be loaded', async () => {
     const { service, projects } = build();
     projects.findOne.mockImplementation((id: string) =>
-      id === 'p1' ? Promise.reject(new NotFoundException()) : Promise.resolve(project(id)),
+      id === 'p1'
+        ? Promise.reject(new NotFoundException())
+        : Promise.resolve(project(id)),
     );
     fetchMock.mockReturnValue(
       llmResponse(
@@ -225,12 +232,19 @@ describe('RecommendationsService: early exits', () => {
 
 describe('RecommendationsService: malformed model output and fallback', () => {
   const good = () =>
-    llmResponse(JSON.stringify({ recommendations: [{ projectId: 'p1', reasons: ['ok'] }] }));
+    llmResponse(
+      JSON.stringify({
+        recommendations: [{ projectId: 'p1', reasons: ['ok'] }],
+      }),
+    );
 
   it.each([
     ['invalid JSON', () => llmResponse('this is not json')],
     ['JSON without a recommendations array', () => llmResponse('{"foo":1}')],
-    ['recommendations of the wrong type', () => llmResponse('{"recommendations":"p1"}')],
+    [
+      'recommendations of the wrong type',
+      () => llmResponse('{"recommendations":"p1"}'),
+    ],
     ['empty content', () => llmResponse('')],
     ['no choices', () => Promise.resolve(new Response('{}', { status: 200 }))],
     ['a 429 from the provider', () => llmResponse('{}', 429)],
@@ -279,7 +293,9 @@ describe('RecommendationsService: malformed model output and fallback', () => {
     expect(url(3)).toBe(
       'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
     );
-    expect(fetchMock.mock.calls[3][1].headers.Authorization).toBe('Bearer m-key');
+    expect(fetchMock.mock.calls[3][1].headers.Authorization).toBe(
+      'Bearer m-key',
+    );
     expect(body(3).reasoning_format).toBeUndefined();
   });
 
@@ -289,7 +305,9 @@ describe('RecommendationsService: malformed model output and fallback', () => {
       GEMINI_API_KEY: 'm-key',
       LLM_MODEL: ' gemini-a , gemini-b ',
     });
-    fetchMock.mockImplementationOnce(() => llmResponse('nope')).mockImplementation(good);
+    fetchMock
+      .mockImplementationOnce(() => llmResponse('nope'))
+      .mockImplementation(good);
     await recommend(service);
     expect(url(0)).toContain('generativelanguage');
     expect([body(0).model, body(1).model]).toEqual(['gemini-a', 'gemini-b']);
@@ -305,7 +323,11 @@ describe('RecommendationsService: malformed model output and fallback', () => {
 
 describe('RecommendationsService: cache-aside', () => {
   const good = () =>
-    llmResponse(JSON.stringify({ recommendations: [{ projectId: 'p1', reasons: ['ok'] }] }));
+    llmResponse(
+      JSON.stringify({
+        recommendations: [{ projectId: 'p1', reasons: ['ok'] }],
+      }),
+    );
 
   it('misses, then hits without calling the LLM again', async () => {
     const { service } = build();
@@ -335,7 +357,10 @@ describe('RecommendationsService: cache-aside', () => {
     const { service, projects } = build();
     fetchMock.mockImplementation(good);
     await service.getProjectRecommendations(USER);
-    projects.findAll.mockResolvedValue({ projects: [project('p1'), project('p9')], total: 2 });
+    projects.findAll.mockResolvedValue({
+      projects: [project('p1'), project('p9')],
+      total: 2,
+    });
     expect((await service.getProjectRecommendations(USER)).cache).toBe('MISS');
   });
 
@@ -369,7 +394,9 @@ describe('RecommendationsService: cache-aside', () => {
     const { service } = build();
     fetchMock.mockImplementation(good);
     await service.getProjectRecommendations(USER);
-    expect((await service.getProjectRecommendations({ id: 'u2' } as never)).cache).toBe('MISS');
+    expect(
+      (await service.getProjectRecommendations({ id: 'u2' } as never)).cache,
+    ).toBe('MISS');
   });
 
   it('treats corrupt or mismatched entries as a miss', async () => {
@@ -377,7 +404,11 @@ describe('RecommendationsService: cache-aside', () => {
     fetchMock.mockImplementation(good);
     await cache.set(RecommendationsService.cacheKey('u1'), '{not json', 60);
     expect((await service.getProjectRecommendations(USER)).cache).toBe('MISS');
-    await cache.set(RecommendationsService.cacheKey('u1'), JSON.stringify({ hash: 'x', recommendations: [] }), 60);
+    await cache.set(
+      RecommendationsService.cacheKey('u1'),
+      JSON.stringify({ hash: 'x', recommendations: [] }),
+      60,
+    );
     expect((await service.getProjectRecommendations(USER)).cache).toBe('MISS');
   });
 

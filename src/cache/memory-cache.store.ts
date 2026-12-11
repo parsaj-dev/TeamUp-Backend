@@ -3,7 +3,10 @@ import { CacheStore } from './cache.types';
 /** In-process LRU with per-entry TTL. Used when REDIS_URL is not set. */
 export class MemoryCacheStore implements CacheStore {
   readonly kind = 'memory' as const;
-  private readonly entries = new Map<string, { value: string; expiresAt: number }>();
+  private readonly entries = new Map<
+    string,
+    { value: string; expiresAt: number }
+  >();
 
   constructor(
     private readonly maxEntries = 500,

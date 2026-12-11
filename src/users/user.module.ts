@@ -3,8 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
 import { User } from './user.entity';
-import { AuthModule } from '@auth/auth.module';
-import { ProfileModule } from '@profiles/profile.module'; // Import ProfileModule
+import { AuthModule } from '../auth/auth.module';
+import { ProfileModule } from '../profiles/profile.module'; // Import ProfileModule
 
 @Module({
   imports: [

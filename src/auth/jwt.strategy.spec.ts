@@ -24,7 +24,9 @@ function build() {
   };
   const users = {
     findByCognitoSub: jest.fn(),
-    createOrUpdateFromCognito: jest.fn((dto: object, _verified?: boolean) => Promise.resolve({ id: 'u1', ...dto })),
+    createOrUpdateFromCognito: jest.fn<Promise<object>, [object, boolean]>(
+      (dto) => Promise.resolve({ id: 'u1', ...dto }),
+    ),
   };
   const strategy = new JwtStrategy(config as never, users as never);
   return { strategy, users };

@@ -5,7 +5,11 @@ function build(cache: object, database = { query: jest.fn() }) {
   const db = { connect: jest.fn().mockResolvedValue(database) };
   const config = { get: jest.fn() };
   return {
-    controller: new HealthController(db as never, config as never, cache as never),
+    controller: new HealthController(
+      db as never,
+      config as never,
+      cache as never,
+    ),
     db,
     database,
   };
@@ -27,14 +31,29 @@ describe('HealthController', () => {
   it.each([
     ['up', 'ok'],
     ['down', 'degraded'],
-  ])('ready reports redis %s as status %s (never 503)', async (redis, status) => {
-    const { controller } = build({ kind: 'redis', health: jest.fn().mockResolvedValue(redis) });
-    expect(await controller.ready()).toEqual({ status, database: 'up', redis });
-  });
+  ])(
+    'ready reports redis %s as status %s (never 503)',
+    async (redis, status) => {
+      const { controller } = build({
+        kind: 'redis',
+        health: jest.fn().mockResolvedValue(redis),
+      });
+      expect(await controller.ready()).toEqual({
+        status,
+        database: 'up',
+        redis,
+      });
+    },
+  );
 
   it('ready is 503 when the database fails, whatever Redis says', async () => {
-    const { controller, database } = build({ kind: 'redis', health: jest.fn().mockResolvedValue('up') });
+    const { controller, database } = build({
+      kind: 'redis',
+      health: jest.fn().mockResolvedValue('up'),
+    });
     database.query.mockRejectedValue(new Error('x'));
-    await expect(controller.ready()).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(controller.ready()).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 });

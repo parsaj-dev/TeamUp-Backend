@@ -29,25 +29,43 @@ describe('Profile, work experiences, portfolio items, bookmarks', () => {
         })
         .expect(200);
       expect(res.body.bio).toBe('Hello');
-      expect(res.body.skills.map((s: any) => s.name).sort()).toEqual(['NestJS', 'React']);
+      expect(res.body.skills.map((s: any) => s.name).sort()).toEqual([
+        'NestJS',
+        'React',
+      ]);
       const me = await alice().get('/users/me').expect(200);
       expect(me.body.firstName).toBe('Alicia');
 
-      const cleared = await alice().patch('/profiles/me').send({ skills: [] }).expect(200);
+      const cleared = await alice()
+        .patch('/profiles/me')
+        .send({ skills: [] })
+        .expect(200);
       expect(cleared.body.skills).toEqual([]);
       expect(cleared.body.interests).toHaveLength(1);
     });
 
     it('reuses skills across users instead of duplicating them', async () => {
-      await alice().patch('/profiles/me').send({ skills: ['Go'] }).expect(200);
-      await bob().patch('/profiles/me').send({ skills: ['Go'] }).expect(200);
+      await alice()
+        .patch('/profiles/me')
+        .send({ skills: ['Go'] })
+        .expect(200);
+      await bob()
+        .patch('/profiles/me')
+        .send({ skills: ['Go'] })
+        .expect(200);
       const skills = await alice().get('/skills').expect(200);
       expect(skills.body.filter((s: any) => s.name === 'Go')).toHaveLength(1);
     });
 
     it('validates input', async () => {
-      await alice().patch('/profiles/me').send({ avatarUrl: 'not a url' }).expect(400);
-      await alice().patch('/profiles/me').send({ skills: [''] }).expect(400);
+      await alice()
+        .patch('/profiles/me')
+        .send({ avatarUrl: 'not a url' })
+        .expect(400);
+      await alice()
+        .patch('/profiles/me')
+        .send({ skills: [''] })
+        .expect(400);
       await alice().patch('/profiles/me').send({ firstName: '' }).expect(400);
     });
 
@@ -74,8 +92,14 @@ describe('Profile, work experiences, portfolio items, bookmarks', () => {
           interests: ['Games'],
         })
         .expect(201);
-      expect(res.body).toMatchObject({ userType: 'Undergraduate', program: 'CS' });
-      await alice().post('/profiles/me/complete-signup').send({ userType: 'x' }).expect(400);
+      expect(res.body).toMatchObject({
+        userType: 'Undergraduate',
+        program: 'CS',
+      });
+      await alice()
+        .post('/profiles/me/complete-signup')
+        .send({ userType: 'x' })
+        .expect(400);
     });
 
     it('other users’ profiles never expose email or Cognito sub', async () => {
@@ -96,7 +120,11 @@ describe('Profile, work experiences, portfolio items, bookmarks', () => {
     {
       label: 'work experiences',
       base: '/profiles/me/work-experiences',
-      create: { dateRange: '2024', workName: 'Intern', description: 'Did things' },
+      create: {
+        dateRange: '2024',
+        workName: 'Intern',
+        description: 'Did things',
+      },
       patch: { workName: 'Senior Intern' },
       field: 'workName',
       invalid: { dateRange: '2024' },
@@ -114,7 +142,10 @@ describe('Profile, work experiences, portfolio items, bookmarks', () => {
       await ctx.http().post(base).send(create).expect(401);
       const created = await alice().post(base).send(create).expect(201);
       const id = created.body.id;
-      const updated = await alice().patch(`${base}/${id}`).send(patch).expect(200);
+      const updated = await alice()
+        .patch(`${base}/${id}`)
+        .send(patch)
+        .expect(200);
       expect(updated.body[field]).toBe((patch as any)[field]);
       await alice().delete(`${base}/${id}`).expect(204);
       await alice().delete(`${base}/${id}`).expect(404);
@@ -131,10 +162,10 @@ describe('Profile, work experiences, portfolio items, bookmarks', () => {
       const id = mine.body.id;
       await bob().patch(`${base}/${id}`).send(patch).expect(403);
       await bob().delete(`${base}/${id}`).expect(403);
-      const stillThere = await alice()
-        .get('/profiles/me')
-        .expect(200);
-      const key = base.includes('work') ? 'workExperiences' : 'portfolioProjects';
+      const stillThere = await alice().get('/profiles/me').expect(200);
+      const key = base.includes('work')
+        ? 'workExperiences'
+        : 'portfolioProjects';
       const item = stillThere.body[key].find((x: any) => x.id === id);
       expect(item[field]).toBe((create as any)[field]);
     });
@@ -169,13 +200,19 @@ describe('Profile, work experiences, portfolio items, bookmarks', () => {
       const project = await createProject(bob());
       const url = `/users/me/bookmarks/project/${project.id}`;
       await alice().post(url).expect(201);
-      expect((await bob().get('/users/me/bookmarks').expect(200)).body).toEqual([]);
+      expect((await bob().get('/users/me/bookmarks').expect(200)).body).toEqual(
+        [],
+      );
       await bob().delete(url).expect(404);
-      expect((await alice().get('/users/me/bookmarks').expect(200)).body).toHaveLength(1);
+      expect(
+        (await alice().get('/users/me/bookmarks').expect(200)).body,
+      ).toHaveLength(1);
     });
 
     it('404 for an unknown project, 400 for a bad id', async () => {
-      await alice().post(`/users/me/bookmarks/project/${randomUuid}`).expect(404);
+      await alice()
+        .post(`/users/me/bookmarks/project/${randomUuid}`)
+        .expect(404);
       await alice().post('/users/me/bookmarks/project/nope').expect(400);
     });
   });

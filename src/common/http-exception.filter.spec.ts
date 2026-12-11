@@ -40,7 +40,10 @@ describe('HttpExceptionFilter', () => {
 
   it('handles string payloads', () => {
     const { json } = run(new HttpException('plain', 418));
-    expect(json.mock.calls[0][0]).toMatchObject({ statusCode: 418, message: 'plain' });
+    expect(json.mock.calls[0][0]).toMatchObject({
+      statusCode: 418,
+      message: 'plain',
+    });
   });
 
   it('hides the detail of unexpected errors behind a generic 500', () => {

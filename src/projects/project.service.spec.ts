@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ProjectService } from './project.service';
-import { ProjectRole } from '@common/enums/project-role.enum';
+import { ProjectRole } from '../common/enums/project-role.enum';
 import {
   mockQueryBuilder,
   mockRepo,
@@ -48,10 +48,9 @@ describe('ProjectService.createProject', () => {
     projects.save.mockResolvedValue({ id: 'p1' });
     projects.findOne.mockResolvedValue(project());
 
-    await service.createProject(
-      { title: 'T', description: 'D' } as never,
-      { id: OWNER } as never,
-    );
+    await service.createProject({ title: 'T', description: 'D' }, {
+      id: OWNER,
+    } as never);
 
     const saved = projects.save.mock.calls[0][0] as any;
     expect(saved.ownerId).toBe(OWNER);
@@ -73,7 +72,7 @@ describe('ProjectService.createProject', () => {
         title: 'T',
         description: 'D',
         milestones: [{ title: 'M1', date: '2027-01-01' }],
-      } as never,
+      },
       { id: OWNER } as never,
     );
     expect(milestones.create).toHaveBeenCalledWith({
@@ -87,7 +86,7 @@ describe('ProjectService.createProject', () => {
           title: 'T',
           description: 'D',
           milestones: [{ title: 'bad', date: 'not-a-date' }],
-        } as never,
+        },
         { id: OWNER } as never,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -97,10 +96,9 @@ describe('ProjectService.createProject', () => {
     const { service, projects } = build();
     projects.save.mockRejectedValue(new Error('x'));
     await expect(
-      service.createProject(
-        { title: 'T', description: 'D' } as never,
-        { id: OWNER } as never,
-      ),
+      service.createProject({ title: 'T', description: 'D' }, {
+        id: OWNER,
+      } as never),
     ).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });
@@ -149,7 +147,7 @@ describe('ProjectService.findAll', () => {
       skill: 'React',
       tag: 'web',
       mentorRequest: 'Yes',
-    } as never);
+    });
     expect(result.total).toBe(1);
     expect(qb.wheres).toHaveLength(6);
   });
@@ -184,19 +182,23 @@ describe('ProjectService update/delete permissions', () => {
     const { service, projects } = build();
     projects.findOne.mockResolvedValue(project());
     projects.save.mockResolvedValue({ id: 'p1' });
-    const result = service.updateProject('p1', { title: 'New' } as never, userId);
+    const result = service.updateProject('p1', { title: 'New' }, userId);
     if (allowed) await expect(result).resolves.toBeDefined();
     else await expect(result).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('replaces array fields wholesale and assigns the rest', async () => {
     const { service, projects } = build();
-    const existing = project({ requiredSkills: ['a'], tags: ['t'], title: 'old' });
+    const existing = project({
+      requiredSkills: ['a'],
+      tags: ['t'],
+      title: 'old',
+    });
     projects.findOne.mockResolvedValue(existing);
     projects.save.mockImplementation((p) => Promise.resolve(p));
     await service.updateProject(
       'p1',
-      { requiredSkills: ['b', 'c'], title: 'new' } as never,
+      { requiredSkills: ['b', 'c'], title: 'new' },
       OWNER,
     );
     expect(existing).toMatchObject({
@@ -269,7 +271,7 @@ describe('ProjectService.addMember', () => {
     await expect(
       service.addMember(
         'p1',
-        { userId: 'new-user', role: ProjectRole.OWNER } as never,
+        { userId: 'new-user', role: ProjectRole.OWNER },
         OWNER,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -299,7 +301,7 @@ describe('ProjectService.updateMemberRole', () => {
       service.updateMemberRole(
         'p1',
         MEMBER,
-        { role: ProjectRole.MENTOR } as never,
+        { role: ProjectRole.MENTOR },
         MEMBER,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
@@ -313,7 +315,7 @@ describe('ProjectService.updateMemberRole', () => {
     await service.updateMemberRole(
       'p1',
       MEMBER,
-      { role: ProjectRole.MENTOR } as never,
+      { role: ProjectRole.MENTOR },
       OWNER,
     );
     expect(membership.role).toBe(ProjectRole.MENTOR);
@@ -327,7 +329,7 @@ describe('ProjectService.updateMemberRole', () => {
       service.updateMemberRole(
         'p1',
         OUTSIDER,
-        { role: ProjectRole.MENTOR } as never,
+        { role: ProjectRole.MENTOR },
         OWNER,
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -344,7 +346,7 @@ describe('ProjectService.updateMemberRole', () => {
       service.updateMemberRole(
         'p1',
         OWNER,
-        { role: ProjectRole.MEMBER } as never,
+        { role: ProjectRole.MEMBER },
         OWNER,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -357,7 +359,7 @@ describe('ProjectService.updateMemberRole', () => {
       service.updateMemberRole(
         'p1',
         MEMBER,
-        { role: ProjectRole.OWNER } as never,
+        { role: ProjectRole.OWNER },
         OWNER,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);

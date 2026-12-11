@@ -1,9 +1,20 @@
 {
-  "moduleFileExtensions": ["js", "json", "ts"],
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
   "rootDir": "..",
   "testEnvironment": "node",
   "testRegex": "test/.*\\.e2e-spec\\.ts$",
-  "transform": { "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "<rootDir>/tsconfig.json" }] },
+  "transform": {
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "tsconfig": "<rootDir>/tsconfig.json"
+      }
+    ]
+  },
   "moduleNameMapper": {
     "^@/(.*)$": "<rootDir>/src/$1",
     "^@applications/(.*)$": "<rootDir>/src/applications/$1",
@@ -22,7 +33,21 @@
     "^@tests/(.*)$": "<rootDir>/test/$1"
   },
   "globalSetup": "<rootDir>/test/global-setup.ts",
-  "setupFiles": ["<rootDir>/test/helpers/e2e-env.ts"],
+  "setupFiles": [
+    "<rootDir>/test/helpers/e2e-env.ts"
+  ],
   "maxWorkers": 1,
-  "testTimeout": 30000
+  "testTimeout": 30000,
+  "collectCoverageFrom": [
+    "src/**/*.ts",
+    "!src/**/*.spec.ts",
+    "!src/**/*.module.ts",
+    "!src/**/*.entity.ts",
+    "!src/**/dto/**",
+    "!src/main.ts",
+    "!src/seed.ts",
+    "!src/migrations/**",
+    "!src/database/baseline.ts",
+    "!src/database/data-source.ts"
+  ]
 }

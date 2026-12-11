@@ -22,7 +22,9 @@ describe('Platform behaviour: health, docs, headers, errors, rate limits', () =>
 
   it('GET /health/ready is 503 when the database is unreachable', async () => {
     const ds = ctx.app.get(DataSource);
-    const spy = jest.spyOn(ds, 'query').mockRejectedValueOnce(new Error('down'));
+    const spy = jest
+      .spyOn(ds, 'query')
+      .mockRejectedValueOnce(new Error('down'));
     const res = await ctx.http().get('/health/ready').expect(503);
     expect(res.body).toMatchObject({ statusCode: 503 });
     spy.mockRestore();
@@ -39,7 +41,10 @@ describe('Platform behaviour: health, docs, headers, errors, rate limits', () =>
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
-    const echoed = await ctx.http().get('/health').set('x-request-id', 'trace-42');
+    const echoed = await ctx
+      .http()
+      .get('/health')
+      .set('x-request-id', 'trace-42');
     expect(echoed.headers['x-request-id']).toBe('trace-42');
   });
 
@@ -49,14 +54,21 @@ describe('Platform behaviour: health, docs, headers, errors, rate limits', () =>
       .options('/projects')
       .set('Origin', 'http://localhost:5173')
       .set('Access-Control-Request-Method', 'GET');
-    expect(ok.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(ok.headers['access-control-allow-origin']).toBe(
+      'http://localhost:5173',
+    );
     const bad = await ctx
       .http()
       .get('/health')
       .set('Origin', 'https://evil.example.com');
     expect(bad.headers['access-control-allow-origin']).toBeUndefined();
-    const exposed = await ctx.http().get('/health').set('Origin', 'http://localhost:5173');
-    expect(exposed.headers['access-control-expose-headers']).toContain('x-request-id');
+    const exposed = await ctx
+      .http()
+      .get('/health')
+      .set('Origin', 'http://localhost:5173');
+    expect(exposed.headers['access-control-expose-headers']).toContain(
+      'x-request-id',
+    );
   });
 
   it('errors share one shape: 404, 400, 401', async () => {

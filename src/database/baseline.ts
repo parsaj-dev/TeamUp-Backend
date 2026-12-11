@@ -24,10 +24,10 @@ async function main() {
       return;
     }
     if (await runner.hasTable('migrations')) {
-      const rows: unknown[] = await runner.query(
+      const rows = (await runner.query(
         'SELECT 1 FROM "migrations" WHERE "name" = $1',
         [initial.name],
-      );
+      )) as unknown[];
       if (rows.length) {
         console.log(`baseline: ${initial.name} already recorded, no-op.`);
         return;

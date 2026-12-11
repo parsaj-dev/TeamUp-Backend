@@ -46,10 +46,10 @@ describe('MilestoneService permissions', () => {
     const { service, milestones } = build();
     milestones.findOne.mockResolvedValue({ id: 'm1', projectId: 'p1' });
     await expect(
-      service.create('p1', { title: 't', date: '2027-01-01' } as never, OUTSIDER),
+      service.create('p1', { title: 't', date: '2027-01-01' }, OUTSIDER),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
-      service.update('m1', { title: 'x' } as never, OUTSIDER),
+      service.update('m1', { title: 'x' }, OUTSIDER),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(service.remove('m1', OUTSIDER)).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -62,11 +62,7 @@ describe('MilestoneService permissions', () => {
 describe('MilestoneService CRUD rules', () => {
   it('creates with a parsed date and rejects an invalid one', async () => {
     const { service, milestones } = build();
-    await service.create(
-      'p1',
-      { title: 't', date: '2027-02-03' } as never,
-      MEMBER,
-    );
+    await service.create('p1', { title: 't', date: '2027-02-03' }, MEMBER);
     expect(milestones.create).toHaveBeenCalledWith(
       expect.objectContaining({
         projectId: 'p1',
@@ -74,7 +70,7 @@ describe('MilestoneService CRUD rules', () => {
       }),
     );
     await expect(
-      service.create('p1', { title: 't', date: 'nope' } as never, MEMBER),
+      service.create('p1', { title: 't', date: 'nope' }, MEMBER),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -82,7 +78,7 @@ describe('MilestoneService CRUD rules', () => {
     const { service, milestones } = build();
     milestones.save.mockRejectedValue(new Error('x'));
     await expect(
-      service.create('p1', { title: 't', date: '2027-02-03' } as never, OWNER),
+      service.create('p1', { title: 't', date: '2027-02-03' }, OWNER),
     ).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 
@@ -101,13 +97,18 @@ describe('MilestoneService CRUD rules', () => {
 
   it('update parses a new date and rejects a bad one', async () => {
     const { service, milestones } = build();
-    const stored = { id: 'm1', projectId: 'p1', title: 'old', date: new Date() };
+    const stored = {
+      id: 'm1',
+      projectId: 'p1',
+      title: 'old',
+      date: new Date(),
+    };
     milestones.findOne.mockResolvedValue(stored);
-    await service.update('m1', { date: '2028-01-01', title: 'new' } as never, OWNER);
+    await service.update('m1', { date: '2028-01-01', title: 'new' }, OWNER);
     expect(stored.title).toBe('new');
     expect(stored.date).toEqual(new Date('2028-01-01'));
     await expect(
-      service.update('m1', { date: 'bad' } as never, OWNER),
+      service.update('m1', { date: 'bad' }, OWNER),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 

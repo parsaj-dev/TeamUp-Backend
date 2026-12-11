@@ -1,0 +1,108 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://teamup.parsaj.dev
+  API_URL: ${{ vars.API_URL }}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      failed: ${{ steps.check.outputs.failed }}
+      details: ${{ steps.check.outputs.details }}
+    steps:
+      - name: Probe API and site
+        id: check
+        run: |
+          probe() {
+            local url="$1"
+            for attempt in 1 2 3; do
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$url" 2>/dev/null || true)
+              if [ "$code" = "200" ]; then return 0; fi
+              sleep 5
+            done
+            echo "$url answered HTTP ${code:-none} (3 attempts)"
+            return 1
+          }
+          failures=""
+          if [ -n "$API_URL" ]; then
+            msg=$(probe "$API_URL/health/ready") || failures="$failures$msg"$'\n'
+          else
+            echo "::notice::vars.API_URL is empty, skipping the API check."
+          fi
+          msg=$(probe "$SITE_URL") || failures="$failures$msg"$'\n'
+          if [ -n "$failures" ]; then
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            { echo 'details<<EOF'; printf '%s' "$failures"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
+            printf '%s' "$failures"
+          else
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+            echo "all checks passed"
+          fi
+
+  report:
+    needs: probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open or update the incident issue
+        if: needs.probe.outputs.failed == 'true'
+        env:
+          DETAILS: ${{ needs.probe.outputs.details }}
+        run: |
+          gh label create incident --repo "$REPO" --color B60205 \
+            --description "Automated uptime incident" 2>/dev/null || true
+          existing=$(gh issue list --repo "$REPO" --label incident --state open \
+            --json number --jq '.[0].number // empty')
+          body=$(printf 'Uptime check failed at %s.\n\n```\n%s```\n\nRun: %s\n' \
+            "$(date -u +%FT%TZ)" "$DETAILS" "$RUN_URL")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$REPO" --body "$body"
+          else
+            gh issue create --repo "$REPO" --label incident \
+              --title "Incident: TeamUp is failing health checks" --body "$body"
+          fi
+
+      - name: Close incident issues on recovery
+        if: needs.probe.outputs.failed == 'false'
+        run: |
+          for number in $(gh issue list --repo "$REPO" --label incident --state open \
+              --json number --jq '.[].number'); do
+            gh issue close "$number" --repo "$REPO" \
+              --comment "Recovered: all checks passed at $(date -u +%FT%TZ). Run: $RUN_URL"
+          done
+
+  # GitHub disables scheduled workflows after 60 days without repository activity
+  # (this is how the daily seed silently stopped). Re-enable them on every run.
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Re-enable scheduled workflows
+        run: |
+          for file in uptime.yml daily-seed-reset.yml codeql.yml; do
+            gh api -X PUT "repos/$REPO/actions/workflows/$file/enable" \
+              && echo "enabled $file" || echo "::warning::could not enable $file"
+          done

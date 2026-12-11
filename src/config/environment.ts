@@ -93,7 +93,9 @@ export function validateEnvironment(env: Record<string, string | undefined>) {
     DB_PORT: Number(env.DB_PORT),
     PORT: Number(env.PORT || '3000'),
     DB_SSL: env.DB_SSL === 'true',
-    ...(env.THROTTLE_TTL_MS && { THROTTLE_TTL_MS: Number(env.THROTTLE_TTL_MS) }),
+    ...(env.THROTTLE_TTL_MS && {
+      THROTTLE_TTL_MS: Number(env.THROTTLE_TTL_MS),
+    }),
     ...(env.THROTTLE_LIMIT && { THROTTLE_LIMIT: Number(env.THROTTLE_LIMIT) }),
   };
 }

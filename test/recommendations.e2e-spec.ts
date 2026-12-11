@@ -18,7 +18,11 @@ describe('Recommendations', () => {
     ctx = await startApp();
     projectA = (await createProject(ctx.as('bob'), { title: 'React Map' })).id;
     await createProject(ctx.as('bob'), { title: 'Other' });
-    await ctx.as('alice').patch('/profiles/me').send({ skills: ['React'] }).expect(200);
+    await ctx
+      .as('alice')
+      .patch('/profiles/me')
+      .send({ skills: ['React'] })
+      .expect(200);
   });
   afterAll(() => ctx.close());
 
@@ -33,9 +37,16 @@ describe('Recommendations', () => {
 
   it('returns LLM-ranked projects (HTTP to the provider mocked)', async () => {
     fetchSpy.mockImplementation(() =>
-      llm(JSON.stringify({ recommendations: [{ projectId: projectA, reasons: ['React Skill'] }] })),
+      llm(
+        JSON.stringify({
+          recommendations: [{ projectId: projectA, reasons: ['React Skill'] }],
+        }),
+      ),
     );
-    const res = await ctx.as('alice').get('/recommendations/projects').expect(200);
+    const res = await ctx
+      .as('alice')
+      .get('/recommendations/projects')
+      .expect(200);
     expect(res.body).toHaveLength(1);
     expect(res.body[0].project.title).toBe('React Map');
     expect(res.body[0].reasons).toEqual(['React Skill']);
@@ -46,16 +57,28 @@ describe('Recommendations', () => {
     fetchSpy
       .mockImplementationOnce(() => llm('garbage'))
       .mockImplementation(() =>
-        llm(JSON.stringify({ recommendations: [{ projectId: projectA, reasons: [] }] })),
+        llm(
+          JSON.stringify({
+            recommendations: [{ projectId: projectA, reasons: [] }],
+          }),
+        ),
       );
-    const res = await ctx.as('carol').get('/recommendations/projects').expect(200);
+    const res = await ctx
+      .as('carol')
+      .get('/recommendations/projects')
+      .expect(200);
     expect(res.body).toHaveLength(1);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   it('answers 200 with an empty list when every model fails', async () => {
-    fetchSpy.mockImplementation(() => Promise.reject(new TypeError('fetch failed')));
-    const res = await ctx.as('dave').get('/recommendations/projects').expect(200);
+    fetchSpy.mockImplementation(() =>
+      Promise.reject(new TypeError('fetch failed')),
+    );
+    const res = await ctx
+      .as('dave')
+      .get('/recommendations/projects')
+      .expect(200);
     expect(res.body).toEqual([]);
   });
 });

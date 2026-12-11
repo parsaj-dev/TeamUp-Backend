@@ -9,7 +9,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { TaskDto } from '@tasks/dto/task.dto';
+import { TaskDto } from '../../tasks/dto/task.dto';
 import { Type } from 'class-transformer';
 
 // Base DTO for common fields

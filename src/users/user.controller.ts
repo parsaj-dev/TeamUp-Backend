@@ -18,8 +18,8 @@ import {
 } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { UserDto, SimpleUserDto } from './dto/user.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { User } from './user.entity';
 
 @ApiTags('users')
@@ -46,7 +46,10 @@ export class UserController {
     try {
       return await this.userService.findAllSimplified();
     } catch (error) {
-      this.logger.error('Error in getAllUsers endpoint:');
+      this.logger.error(
+        'Error in getAllUsers endpoint:',
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to retrieve users list');
     }
   }
@@ -54,7 +57,9 @@ export class UserController {
   @Post('sync')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Provision the user identified by the Cognito ID token' })
+  @ApiOperation({
+    summary: 'Provision the user identified by the Cognito ID token',
+  })
   @ApiResponse({ status: 201, description: 'Current user', type: UserDto })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   syncUser(@CurrentUser() user: User): UserDto {

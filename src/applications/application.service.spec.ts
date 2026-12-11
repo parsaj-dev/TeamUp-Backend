@@ -6,8 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ApplicationService } from './application.service';
-import { ApplicationStatus } from '@common/enums/application-status.enum';
-import { ProjectRole } from '@common/enums/project-role.enum';
+import { ApplicationStatus } from '../common/enums/application-status.enum';
+import { ProjectRole } from '../common/enums/project-role.enum';
 import {
   mockQueryBuilder,
   mockRepo,
@@ -59,11 +59,9 @@ describe('ApplicationService.create (apply)', () => {
       .mockResolvedValueOnce(stored(ApplicationStatus.PENDING)); // reload
     applications.save.mockResolvedValue({ id: 'app-1' });
 
-    const result = await service.create(
-      PROJECT,
-      { id: APPLICANT } as never,
-      { roleAppliedFor: 'Frontend Developer' },
-    );
+    const result = await service.create(PROJECT, { id: APPLICANT } as never, {
+      roleAppliedFor: 'Frontend Developer',
+    });
 
     expect(applications.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -141,7 +139,7 @@ describe('ApplicationService.inviteUser', () => {
       stored(ApplicationStatus.INVITED),
     );
 
-    await service.inviteUser(PROJECT, { userId: APPLICANT } as never, OWNER);
+    await service.inviteUser(PROJECT, { userId: APPLICANT }, OWNER);
 
     expect(applications.create).toHaveBeenCalledWith({
       projectId: PROJECT,
@@ -155,7 +153,7 @@ describe('ApplicationService.inviteUser', () => {
     const { service, users } = build();
     users.findOne.mockResolvedValue(invitee);
     await expect(
-      service.inviteUser(PROJECT, { userId: APPLICANT } as never, OUTSIDER),
+      service.inviteUser(PROJECT, { userId: APPLICANT }, OUTSIDER),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -163,7 +161,7 @@ describe('ApplicationService.inviteUser', () => {
     const { service, users } = build();
     users.findOne.mockResolvedValue({ id: OWNER, preferredUsername: 'o' });
     await expect(
-      service.inviteUser(PROJECT, { userId: OWNER } as never, OWNER),
+      service.inviteUser(PROJECT, { userId: OWNER }, OWNER),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -172,7 +170,7 @@ describe('ApplicationService.inviteUser', () => {
     users.findOne.mockResolvedValue(invitee);
     applications.findOne.mockResolvedValue(stored(ApplicationStatus.PENDING));
     await expect(
-      service.inviteUser(PROJECT, { userId: APPLICANT } as never, OWNER),
+      service.inviteUser(PROJECT, { userId: APPLICANT }, OWNER),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -184,7 +182,7 @@ describe('ApplicationService.inviteUser', () => {
       uniqueViolation('applications_applicantId_projectId_idx'),
     );
     await expect(
-      service.inviteUser(PROJECT, { userId: APPLICANT } as never, OWNER),
+      service.inviteUser(PROJECT, { userId: APPLICANT }, OWNER),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 });
@@ -361,7 +359,7 @@ describe('ApplicationService.findAll', () => {
     const { service, applications } = build();
     applications.createQueryBuilder.mockReturnValue(mockQueryBuilder());
     await expect(
-      service.findAll({ applicantId: 'someone-else' } as never, me),
+      service.findAll({ applicantId: 'someone-else' }, me),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -369,7 +367,7 @@ describe('ApplicationService.findAll', () => {
     const { service, applications } = build();
     const qb = mockQueryBuilder();
     applications.createQueryBuilder.mockReturnValue(qb);
-    await service.findAll({ applicantId: 'me' } as never, me);
+    await service.findAll({ applicantId: 'me' }, me);
     expect(qb.wheres.join(' ')).toContain('app.status IN');
   });
 
@@ -377,7 +375,7 @@ describe('ApplicationService.findAll', () => {
     const { service, applications } = build();
     const qb = mockQueryBuilder();
     applications.createQueryBuilder.mockReturnValue(qb);
-    await service.findAll({ projectId: PROJECT } as never, me);
+    await service.findAll({ projectId: PROJECT }, me);
     expect(qb.wheres.join(' ')).toContain('project.ownerId = :userId');
   });
 

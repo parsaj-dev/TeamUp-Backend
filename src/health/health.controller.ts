@@ -27,8 +27,8 @@ export class HealthController {
       status: 'ok',
       version,
       commitSha:
-        this.config.get('COMMIT_SHA') ||
-        this.config.get('VERCEL_GIT_COMMIT_SHA') ||
+        this.config.get<string>('COMMIT_SHA') ||
+        this.config.get<string>('VERCEL_GIT_COMMIT_SHA') ||
         null,
       uptime: process.uptime(),
     };

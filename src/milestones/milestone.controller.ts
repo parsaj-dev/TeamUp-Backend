@@ -24,13 +24,13 @@ import {
   UpdateMilestoneDto,
   MilestoneDto,
 } from './dto/milestone.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Milestone } from './milestone.entity';
-import { TaskDto } from '@tasks/dto/task.dto';
-import { Task } from '@tasks/task.entity';
-import { EmbeddedUserDto } from '@users/dto/user.dto';
+import { TaskDto } from '../tasks/dto/task.dto';
+import { Task } from '../tasks/task.entity';
+import { EmbeddedUserDto } from '../users/dto/user.dto';
 
 @ApiTags('projects')
 @ApiBearerAuth()
@@ -254,17 +254,16 @@ export class MilestoneController {
 
   // --- DTO Mapping Helper for Task ---
   private mapTaskToDto(task: Task): TaskDto {
-    const assigneeDto: EmbeddedUserDto | null =
-      task.assignee
-        ? {
-            id: task.assignee.id,
-            firstName: task.assignee.firstName,
-            lastName: task.assignee.lastName,
-            preferredUsername: task.assignee.preferredUsername,
-            createdAt: task.assignee.createdAt,
-            updatedAt: task.assignee.updatedAt,
-          }
-        : null;
+    const assigneeDto: EmbeddedUserDto | null = task.assignee
+      ? {
+          id: task.assignee.id,
+          firstName: task.assignee.firstName,
+          lastName: task.assignee.lastName,
+          preferredUsername: task.assignee.preferredUsername,
+          createdAt: task.assignee.createdAt,
+          updatedAt: task.assignee.updatedAt,
+        }
+      : null;
 
     return {
       id: task.id,

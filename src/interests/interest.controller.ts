@@ -19,7 +19,7 @@ export class InterestsController {
   async findAll(): Promise<InterestDto[]> {
     const interests = await this.interestService.findAll();
     // Map entities to DTOs
-    return interests.map(this.mapInterestToDto);
+    return interests.map((i) => this.mapInterestToDto(i));
   }
 
   // --- DTO Mapping Helper ---

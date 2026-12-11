@@ -2,9 +2,9 @@ import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PortfolioProjectService } from './portfolio-project.service';
 import { PortfolioProject } from './portfolio-project.entity';
-import { AuthModule } from '@auth/auth.module';
-import { ProfileModule } from '@profiles/profile.module';
-import { PortfolioProjectController } from '@portfolio-projects/portfolio-project.controller';
+import { AuthModule } from '../auth/auth.module';
+import { ProfileModule } from '../profiles/profile.module';
+import { PortfolioProjectController } from './portfolio-project.controller';
 
 @Module({
   imports: [

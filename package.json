@@ -12,7 +12,7 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
@@ -23,7 +23,9 @@
     "migration:generate": "yarn typeorm migration:generate",
     "migration:run": "yarn typeorm migration:run",
     "migration:revert": "yarn typeorm migration:revert",
-    "db:baseline": "ts-node -r tsconfig-paths/register src/database/baseline.ts"
+    "db:baseline": "ts-node -r tsconfig-paths/register src/database/baseline.ts",
+    "typecheck": "tsc --noEmit",
+    "test:e2e:cov": "jest --config ./test/jest-e2e.json --coverage --coverageDirectory=coverage-e2e"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -49,8 +51,7 @@
     "pino-http": "^10.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "typeorm": "^0.3.20",
-    "vitest": "^3.0.5"
+    "typeorm": "^0.3.20"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -83,7 +84,6 @@
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0",
-    "vite-tsconfig-paths": "^5.1.4",
     "webpack": "^5.99.6"
   },
   "jest": {

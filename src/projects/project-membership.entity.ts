@@ -7,9 +7,9 @@ import {
   Index,
   CreateDateColumn,
 } from 'typeorm';
-import { User } from '@users/user.entity';
+import { User } from '../users/user.entity';
 import { Project } from './project.entity';
-import { ProjectRole } from '@common/enums/project-role.enum';
+import { ProjectRole } from '../common/enums/project-role.enum';
 
 @Entity('project_memberships')
 @Index(['userId', 'projectId'], { unique: true }) // Prevent duplicate memberships

@@ -16,12 +16,12 @@ import {
   FindApplicationsQueryDto,
 } from './dto/application.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
-import { User } from '@users/user.entity';
-import { ProjectService } from '@projects/project.service';
-import { ProjectMembership } from '@projects/project-membership.entity';
-import { ProjectRole } from '@common/enums/project-role.enum';
-import { ApplicationStatus } from '@common/enums/application-status.enum';
-import { UserService } from '@users/user.service';
+import { User } from '../users/user.entity';
+import { ProjectService } from '../projects/project.service';
+import { ProjectMembership } from '../projects/project-membership.entity';
+import { ProjectRole } from '../common/enums/project-role.enum';
+import { ApplicationStatus } from '../common/enums/application-status.enum';
+import { UserService } from '../users/user.service';
 
 @Injectable()
 export class ApplicationService {
@@ -84,7 +84,9 @@ export class ApplicationService {
           'You have already applied to or been invited to this project (concurrent request).',
         );
       }
-      this.logger.error(`Error creating application for user ${applicant.id} to project ${projectId}:`);
+      this.logger.error(
+        `Error creating application for user ${applicant.id} to project ${projectId}:`,
+      );
       throw new InternalServerErrorException('Failed to submit application.');
     }
   }
@@ -145,7 +147,9 @@ export class ApplicationService {
           `An application or invitation for ${userToInvite.preferredUsername} already exists for this project (concurrent request).`,
         );
       }
-      this.logger.error(`Error inviting user ${inviteDto.userId} to project ${projectId}:`);
+      this.logger.error(
+        `Error inviting user ${inviteDto.userId} to project ${projectId}:`,
+      );
       throw new InternalServerErrorException('Failed to send invitation.');
     }
   }
@@ -242,7 +246,10 @@ export class ApplicationService {
       const [applications, total] = await query.getManyAndCount();
       return { applications, total };
     } catch (error) {
-      this.logger.error('Error finding applications:');
+      this.logger.error(
+        'Error finding applications:',
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException(
         'Failed to retrieve applications.',
       );
@@ -336,36 +343,45 @@ export class ApplicationService {
         const newMembership = this.membershipRepository.create({
           project: { id: application.projectId },
           user: { id: application.applicantId },
-          role: application.roleAppliedFor === ProjectRole.MENTOR
-            ? ProjectRole.MENTOR
-            : ProjectRole.MEMBER,
+          role:
+            application.roleAppliedFor === ProjectRole.MENTOR
+              ? ProjectRole.MENTOR
+              : ProjectRole.MEMBER,
         });
         try {
           await this.membershipRepository.save(newMembership);
         } catch (memError: unknown) {
           const errorWithCode = memError as { code?: string };
           if (errorWithCode?.code === '23505') {
-            this.logger.warn(`Membership for user ${application.applicantId} on project ${application.projectId} already exists (concurrent add).`);
+            this.logger.warn(
+              `Membership for user ${application.applicantId} on project ${application.projectId} already exists (concurrent add).`,
+            );
           } else {
-            this.logger.error(`Error adding member ${application.applicantId} to project ${application.projectId} after accepting application:`);
+            this.logger.error(
+              `Error adding member ${application.applicantId} to project ${application.projectId} after accepting application:`,
+            );
             throw new InternalServerErrorException(
               'Failed to add user to project after accepting application.',
             );
           }
         }
       } else {
-        this.logger.warn(`User ${application.applicantId} was already a member of project ${application.projectId} when application ${applicationId} was accepted.`);
+        this.logger.warn(
+          `User ${application.applicantId} was already a member of project ${application.projectId} when application ${applicationId} was accepted.`,
+        );
       }
     }
 
     try {
       return await this.applicationRepository.save(application);
     } catch (error) {
-      this.logger.error(`Error updating status for application ${applicationId}:`);
+      this.logger.error(
+        `Error updating status for application ${applicationId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException(
         'Failed to update application status.',
       );
     }
   }
 }
-

@@ -16,7 +16,7 @@ function isPgError(error: unknown): error is { code: string } {
     error !== null &&
     typeof error === 'object' &&
     'code' in error &&
-    typeof (error as { code: unknown }).code === 'string'
+    typeof error.code === 'string'
   );
 }
 
@@ -91,7 +91,9 @@ export class InterestService {
           isPgError(error) &&
           error.code === '23505'
         ) {
-          this.logger.warn('Concurrent insert while saving interests. Re-fetching.');
+          this.logger.warn(
+            'Concurrent insert while saving interests. Re-fetching.',
+          );
           // Re-fetch all required interests to ensure consistency
           return this.interestRepository.find({
             where: { name: In(uniqueNames) },

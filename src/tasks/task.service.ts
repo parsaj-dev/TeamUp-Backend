@@ -9,10 +9,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Task } from './task.entity';
 import { CreateTaskDto, UpdateTaskDto, AssignTaskDto } from './dto/task.dto';
-import { MilestoneService } from '@milestones/milestone.service'; // To check milestone access
-import { UserService } from '@users/user.service'; // To validate assignee exists
-import { ProjectService } from '@projects/project.service'; // To check project membership for assignee
-import { User } from '@users/user.entity';
+import { MilestoneService } from '../milestones/milestone.service'; // To check milestone access
+import { UserService } from '../users/user.service'; // To validate assignee exists
+import { ProjectService } from '../projects/project.service'; // To check project membership for assignee
+import { User } from '../users/user.entity';
 
 interface TaskScope {
   projectId: string;
@@ -39,7 +39,12 @@ export class TaskService {
     projectId?: string,
   ): Promise<string> {
     // This will throw ForbiddenException if user cannot access milestone
-    const milestone = await this.milestoneService.findOne(milestoneId, userId, [], projectId);
+    const milestone = await this.milestoneService.findOne(
+      milestoneId,
+      userId,
+      [],
+      projectId,
+    );
     return milestone.projectId; // Return projectId for further checks if needed
   }
 
@@ -73,7 +78,11 @@ export class TaskService {
       throw new NotFoundException(`Task with ID "${taskId}" not found.`);
     }
     // Check permission via the task's milestone
-    await this.checkMilestonePermission(task.milestoneId, userId, scope?.projectId);
+    await this.checkMilestonePermission(
+      task.milestoneId,
+      userId,
+      scope?.projectId,
+    );
     return task;
   }
 
@@ -83,7 +92,11 @@ export class TaskService {
     userId: string,
     expectedProjectId?: string,
   ): Promise<Task> {
-    const projectId = await this.checkMilestonePermission(milestoneId, userId, expectedProjectId); // Check permission and get projectId
+    const projectId = await this.checkMilestonePermission(
+      milestoneId,
+      userId,
+      expectedProjectId,
+    ); // Check permission and get projectId
 
     // Optional: Validate assigneeId if provided
     let assignee: User | null = null;
@@ -114,7 +127,10 @@ export class TaskService {
       }
       return savedTask;
     } catch (error) {
-      this.logger.error(`Error creating task for milestone ${milestoneId}:`);
+      this.logger.error(
+        `Error creating task for milestone ${milestoneId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to create task.');
     }
   }
@@ -167,7 +183,10 @@ export class TaskService {
       // Reload relations if needed for response (findOne does this)
       return this.findOne(updatedTask.id, userId, ['assignee'], scope);
     } catch (error) {
-      this.logger.error(`Error updating task ${taskId}:`);
+      this.logger.error(
+        `Error updating task ${taskId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to update task.');
     }
   }
@@ -179,10 +198,19 @@ export class TaskService {
     scope?: TaskScope,
   ): Promise<Task> {
     // Use the update logic for assignment, passing only the assigneeId field
-    return this.update(taskId, { assigneeId: assignDto.assigneeId }, userId, scope);
+    return this.update(
+      taskId,
+      { assigneeId: assignDto.assigneeId },
+      userId,
+      scope,
+    );
   }
 
-  async remove(taskId: string, userId: string, scope?: TaskScope): Promise<void> {
+  async remove(
+    taskId: string,
+    userId: string,
+    scope?: TaskScope,
+  ): Promise<void> {
     // findOne checks existence and permission
     const task = await this.findOne(taskId, userId, [], scope);
 

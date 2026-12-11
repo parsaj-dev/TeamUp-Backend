@@ -27,10 +27,10 @@ import {
   UpdateWorkExperienceDto,
   WorkExperienceDto,
 } from './dto/work-experience.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
-import { ProfileService } from '@profiles/profile.service'; // To get profile ID
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
+import { ProfileService } from '../profiles/profile.service'; // To get profile ID
 import { WorkExperience } from './work-experience.entity';
 
 // Define the controller path relative to the user's profile

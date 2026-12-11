@@ -1,8 +1,5 @@
 import { Logger } from '@nestjs/common';
-import {
-  ThrottlerStorage,
-  ThrottlerStorageService,
-} from '@nestjs/throttler';
+import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import type { ThrottlerStorageRecord } from '@nestjs/throttler/dist/throttler-storage-record.interface';
 import type Redis from 'ioredis';
 import { ensureReady } from './redis.client';
@@ -28,7 +25,11 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
     const redisKey = `throttle:${throttlerName}:${key}`;
     try {
       if (!(await ensureReady(this.client))) throw new Error('not ready');
-      const results = await this.client.multi().incr(redisKey).pttl(redisKey).exec();
+      const results = await this.client
+        .multi()
+        .incr(redisKey)
+        .pttl(redisKey)
+        .exec();
       const hits = Number(results?.[0]?.[1]);
       let remainingMs = Number(results?.[1]?.[1]);
       if (!Number.isFinite(hits)) throw new Error('bad reply');
@@ -48,7 +49,13 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
       this.logger.warn(
         `Redis throttling unavailable, using local counters: ${(error as Error).message}`,
       );
-      return this.fallback.increment(key, ttl, limit, blockDuration, throttlerName);
+      return this.fallback.increment(
+        key,
+        ttl,
+        limit,
+        blockDuration,
+        throttlerName,
+      );
     }
   }
 }

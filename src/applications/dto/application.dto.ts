@@ -8,9 +8,9 @@ import {
   IsDateString,
   IsArray,
 } from 'class-validator';
-import { ApplicationStatus } from '@common/enums/application-status.enum';
+import { ApplicationStatus } from '../../common/enums/application-status.enum';
 import { Type } from 'class-transformer';
-import { SimpleUserDto } from '@users/dto/user.dto';
+import { SimpleUserDto } from '../../users/dto/user.dto';
 
 // DTO for creating an application (user applies to a project)
 export class CreateApplicationDto {

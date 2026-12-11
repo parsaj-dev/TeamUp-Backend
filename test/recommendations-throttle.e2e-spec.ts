@@ -12,7 +12,9 @@ describe('Recommendations rate limit', () => {
     const fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(() =>
       Promise.resolve(
         new Response(
-          JSON.stringify({ choices: [{ message: { content: '{"recommendations":[]}' } }] }),
+          JSON.stringify({
+            choices: [{ message: { content: '{"recommendations":[]}' } }],
+          }),
         ),
       ),
     );

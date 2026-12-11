@@ -29,8 +29,14 @@ describe('Projects', () => {
       const id = created.body.id;
       expect(created.body.owner.id).toBe(aliceId);
       expect(created.body.members).toHaveLength(1);
-      expect(created.body.members[0]).toMatchObject({ userId: aliceId, role: 'Owner' });
-      expect(created.body.milestones.map((m: any) => m.title)).toEqual(['Sooner', 'Later']);
+      expect(created.body.members[0]).toMatchObject({
+        userId: aliceId,
+        role: 'Owner',
+      });
+      expect(created.body.milestones.map((m: any) => m.title)).toEqual([
+        'Sooner',
+        'Later',
+      ]);
 
       const read = await ctx.http().get(`/projects/${id}`).expect(200);
       expect(read.body.title).toBe('Campus Map');
@@ -54,8 +60,16 @@ describe('Projects', () => {
 
     it('lists publicly, filters, and paginates', async () => {
       const bob = ctx.as('bob');
-      await createProject(bob, { title: 'Alpha', requiredSkills: ['Go'], tags: ['api'] });
-      await createProject(bob, { title: 'Beta', requiredSkills: ['Rust'], tags: ['cli'] });
+      await createProject(bob, {
+        title: 'Alpha',
+        requiredSkills: ['Go'],
+        tags: ['api'],
+      });
+      await createProject(bob, {
+        title: 'Beta',
+        requiredSkills: ['Rust'],
+        tags: ['cli'],
+      });
       const bySkill = await ctx.http().get('/projects?skill=rust').expect(200);
       expect(bySkill.body.projects.map((p: any) => p.title)).toEqual(['Beta']);
       const byTag = await ctx.http().get('/projects?tag=API').expect(200);
@@ -68,10 +82,14 @@ describe('Projects', () => {
     it('public project responses never expose emails or Cognito subs', async () => {
       const carol = ctx.as('carol');
       const project = await createProject(carol);
-      const body = JSON.stringify((await ctx.http().get(`/projects/${project.id}`).expect(200)).body);
+      const body = JSON.stringify(
+        (await ctx.http().get(`/projects/${project.id}`).expect(200)).body,
+      );
       expect(body).not.toContain('@example.com');
       expect(body).not.toContain('sub-carol');
-      const list = JSON.stringify((await ctx.http().get('/projects').expect(200)).body);
+      const list = JSON.stringify(
+        (await ctx.http().get('/projects').expect(200)).body,
+      );
       expect(list).not.toContain('@example.com');
     });
   });
@@ -81,11 +99,25 @@ describe('Projects', () => {
       ['missing title', { description: 'd' }],
       ['empty title', { title: '', description: 'd' }],
       ['missing description', { title: 't' }],
-      ['non-array skills', { title: 't', description: 'd', requiredSkills: 'React' }],
+      [
+        'non-array skills',
+        { title: 't', description: 'd', requiredSkills: 'React' },
+      ],
       ['bad date', { title: 't', description: 'd', startDate: 'tomorrow' }],
-      ['bad milestone', { title: 't', description: 'd', milestones: [{ title: 'x', date: 'nope' }] }],
+      [
+        'bad milestone',
+        {
+          title: 't',
+          description: 'd',
+          milestones: [{ title: 'x', date: 'nope' }],
+        },
+      ],
     ])('400 for %s', async (_label, body) => {
-      const res = await ctx.as('alice').post('/projects').send(body).expect(400);
+      const res = await ctx
+        .as('alice')
+        .post('/projects')
+        .send(body)
+        .expect(400);
       expect(res.body).toMatchObject({ statusCode: 400, error: 'Bad Request' });
       expect(Array.isArray(res.body.message)).toBe(true);
     });
@@ -94,7 +126,12 @@ describe('Projects', () => {
       const res = await ctx
         .as('alice')
         .post('/projects')
-        .send({ title: 't', description: 'd', ownerId: randomUuid, id: randomUuid })
+        .send({
+          title: 't',
+          description: 'd',
+          ownerId: randomUuid,
+          id: randomUuid,
+        })
         .expect(201);
       expect(res.body.id).not.toBe(randomUuid);
       expect(res.body.owner.id).not.toBe(randomUuid);
@@ -106,7 +143,11 @@ describe('Projects', () => {
     });
 
     it('401 when creating without a token', async () => {
-      await ctx.http().post('/projects').send({ title: 't', description: 'd' }).expect(401);
+      await ctx
+        .http()
+        .post('/projects')
+        .send({ title: 't', description: 'd' })
+        .expect(401);
     });
   });
 
@@ -127,28 +168,56 @@ describe('Projects', () => {
     });
 
     it('only the owner can update the project', async () => {
-      await member().patch(`/projects/${projectId}`).send({ title: 'x' }).expect(403);
-      await outsider().patch(`/projects/${projectId}`).send({ title: 'x' }).expect(403);
-      await ctx.http().patch(`/projects/${projectId}`).send({ title: 'x' }).expect(401);
-      await owner().patch(`/projects/${projectId}`).send({ title: 'Renamed' }).expect(200);
+      await member()
+        .patch(`/projects/${projectId}`)
+        .send({ title: 'x' })
+        .expect(403);
+      await outsider()
+        .patch(`/projects/${projectId}`)
+        .send({ title: 'x' })
+        .expect(403);
+      await ctx
+        .http()
+        .patch(`/projects/${projectId}`)
+        .send({ title: 'x' })
+        .expect(401);
+      await owner()
+        .patch(`/projects/${projectId}`)
+        .send({ title: 'Renamed' })
+        .expect(200);
     });
 
     it('cannot reassign ownership through update', async () => {
-      await owner().patch(`/projects/${projectId}`).send({ ownerId: outsiderId }).expect(200);
+      await owner()
+        .patch(`/projects/${projectId}`)
+        .send({ ownerId: outsiderId })
+        .expect(200);
       const read = await ctx.http().get(`/projects/${projectId}`).expect(200);
       expect(read.body.owner.id).toBe(ownerId);
     });
 
     it('only the owner can add members or change roles', async () => {
       const body = { userId: extraId, role: 'Member' };
-      await member().post(`/projects/${projectId}/members`).send(body).expect(403);
-      await outsider().post(`/projects/${projectId}/members`).send(body).expect(403);
+      await member()
+        .post(`/projects/${projectId}/members`)
+        .send(body)
+        .expect(403);
+      await outsider()
+        .post(`/projects/${projectId}/members`)
+        .send(body)
+        .expect(403);
       await member()
         .patch(`/projects/${projectId}/members/${memberId}`)
         .send({ role: 'Mentor' })
         .expect(403);
-      await owner().post(`/projects/${projectId}/members`).send(body).expect(201);
-      await owner().post(`/projects/${projectId}/members`).send(body).expect(400);
+      await owner()
+        .post(`/projects/${projectId}/members`)
+        .send(body)
+        .expect(201);
+      await owner()
+        .post(`/projects/${projectId}/members`)
+        .send(body)
+        .expect(400);
       const changed = await owner()
         .patch(`/projects/${projectId}/members/${extraId}`)
         .send({ role: 'Mentor' })
@@ -175,16 +244,32 @@ describe('Projects', () => {
     });
 
     it('only the owner can invite', async () => {
-      await member().post(`/projects/${projectId}/invite`).send({ userId: outsiderId }).expect(403);
-      await outsider().post(`/projects/${projectId}/invite`).send({ userId: outsiderId }).expect(403);
+      await member()
+        .post(`/projects/${projectId}/invite`)
+        .send({ userId: outsiderId })
+        .expect(403);
+      await outsider()
+        .post(`/projects/${projectId}/invite`)
+        .send({ userId: outsiderId })
+        .expect(403);
     });
 
     it('members can leave; others cannot remove members; the owner cannot leave', async () => {
-      await outsider().delete(`/projects/${projectId}/members/${memberId}`).expect(403);
-      await member().delete(`/projects/${projectId}/members/${ownerId}`).expect(403);
-      await owner().delete(`/projects/${projectId}/members/${ownerId}`).expect(400);
-      await member().delete(`/projects/${projectId}/members/${memberId}`).expect(204);
-      await member().delete(`/projects/${projectId}/members/${memberId}`).expect(404);
+      await outsider()
+        .delete(`/projects/${projectId}/members/${memberId}`)
+        .expect(403);
+      await member()
+        .delete(`/projects/${projectId}/members/${ownerId}`)
+        .expect(403);
+      await owner()
+        .delete(`/projects/${projectId}/members/${ownerId}`)
+        .expect(400);
+      await member()
+        .delete(`/projects/${projectId}/members/${memberId}`)
+        .expect(204);
+      await member()
+        .delete(`/projects/${projectId}/members/${memberId}`)
+        .expect(404);
     });
 
     it('only the owner can delete the project', async () => {

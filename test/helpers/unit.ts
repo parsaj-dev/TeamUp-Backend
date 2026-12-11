@@ -21,12 +21,7 @@ export function mockQueryBuilder(result: [unknown[], number] = [[], 0]) {
   const qb: Record<string, jest.Mock> & { wheres: string[] } = {
     wheres,
   } as never;
-  for (const name of [
-    'leftJoinAndSelect',
-    'skip',
-    'take',
-    'orderBy',
-  ]) {
+  for (const name of ['leftJoinAndSelect', 'skip', 'take', 'orderBy']) {
     qb[name] = jest.fn(() => qb);
   }
   qb.andWhere = jest.fn((clause: string) => {

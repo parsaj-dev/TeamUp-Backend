@@ -9,24 +9,20 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserProfile } from './profile.entity';
-import {
-  UpdateProfileDto,
-  CompleteSignupProfileDto,
-  UserProfileDto,
-} from './dto/profile.dto';
+import { UpdateProfileDto, CompleteSignupProfileDto } from './dto/profile.dto';
 import { CACHE_STORE, CacheStore } from '../cache/cache.types';
-import { UserService } from '@users/user.service';
-import { SkillService } from '@skills/skill.service';
-import { InterestService } from '@interests/interest.service';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { SkillDto } from '@skills/dto/skill.dto';
-import { InterestDto } from '@interests/dto/interest.dto';
-import { WorkExperienceDto } from '@work-experiences/dto/work-experience.dto';
-import { User } from '@users/user.entity';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
-import { PortfolioProjectDto } from '@portfolio-projects/dto/portfolio-project.dto';
+import { UserService } from '../users/user.service';
+import { SkillService } from '../skills/skill.service';
+import { InterestService } from '../interests/interest.service';
+import { Skill } from '../skills/skill.entity';
+import { Interest } from '../interests/interest.entity';
+import { WorkExperience } from '../work-experiences/work-experience.entity';
+import { SkillDto } from '../skills/dto/skill.dto';
+import { InterestDto } from '../interests/dto/interest.dto';
+import { WorkExperienceDto } from '../work-experiences/dto/work-experience.dto';
+import { User } from '../users/user.entity';
+import { PortfolioProject } from '../portfolio-projects/portfolio-project.entity';
+import { PortfolioProjectDto } from '../portfolio-projects/dto/portfolio-project.dto';
 
 @Injectable()
 export class ProfileService {
@@ -73,7 +69,9 @@ export class ProfileService {
     if (!profile) {
       // This case should ideally not happen if profile is created with user.
       // Could indicate a data inconsistency.
-      this.logger.error(`Profile not found for user ID "${userId}", but user may exist.`);
+      this.logger.error(
+        `Profile not found for user ID "${userId}", but user may exist.`,
+      );
       throw new NotFoundException(`Profile not found for user ID "${userId}"`);
     }
 
@@ -145,7 +143,10 @@ export class ProfileService {
       await this.invalidateRecommendations(userId);
       return saved;
     } catch (error) {
-      this.logger.error(`Error updating profile for user ${userId}:`);
+      this.logger.error(
+        `Error updating profile for user ${userId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to update profile.');
     }
   }
@@ -175,7 +176,10 @@ export class ProfileService {
       await this.invalidateRecommendations(userId);
       return saved;
     } catch (error) {
-      this.logger.error(`Error completing signup profile for user ${userId}:`);
+      this.logger.error(
+        `Error completing signup profile for user ${userId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException(
         'Failed to save profile signup data.',
       );
@@ -201,7 +205,7 @@ export class ProfileService {
     skills: SkillDto[];
     interests: InterestDto[];
     workExperiences: WorkExperienceDto[];
-    portfolioProjects: PortfolioProjectDto[]
+    portfolioProjects: PortfolioProjectDto[];
   } {
     return {
       id: profile.id,
@@ -225,7 +229,9 @@ export class ProfileService {
           this.mapWorkExperienceToDto(exp),
         ) || [],
       portfolioProjects:
-        profile.portfolioProjects?.map(this.mapPortfolioProjectToDto) || [],
+        profile.portfolioProjects?.map((p) =>
+          this.mapPortfolioProjectToDto(p),
+        ) || [],
     };
   }
 

@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['eslint.config.mjs'],
+    ignores: ['eslint.config.mjs', 'dist/**', 'coverage/**'],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
@@ -33,6 +33,39 @@ export default tseslint.config(
       // '@typescript-eslint/no-unsafe-call': ['error', {
       //   decorators: false
       // }],
+    },
+  },
+  {
+    // Vercel does not resolve tsconfig path aliases at runtime, so src/ must
+    // use relative imports only.
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex:
+                '^@/|^@(applications|auth|bookmarks|common|interests|milestones|profiles|projects|skills|tasks|users|work-experiences|portfolio-projects|tests)/',
+              message:
+                'Use relative imports in src/: Vercel does not resolve tsconfig path aliases at runtime.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Tests poke at untyped JSON bodies and partial mocks on purpose.
+    files: ['**/*.spec.ts', 'test/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/unbound-method': 'off',
+      '@typescript-eslint/require-await': 'off',
     },
   },
 );

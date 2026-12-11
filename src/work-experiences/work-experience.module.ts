@@ -3,8 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { WorkExperienceService } from './work-experience.service';
 import { WorkExperienceController } from './work-experience.controller';
 import { WorkExperience } from './work-experience.entity';
-import { AuthModule } from '@auth/auth.module'; // For guards
-import { ProfileModule } from '@profiles/profile.module'; // To get profile context
+import { AuthModule } from '../auth/auth.module'; // For guards
+import { ProfileModule } from '../profiles/profile.module'; // To get profile context
 
 @Module({
   imports: [

@@ -10,7 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager, Not } from 'typeorm';
 import { Milestone } from './milestone.entity';
 import { CreateMilestoneDto, UpdateMilestoneDto } from './dto/milestone.dto';
-import { ProjectService } from '@projects/project.service';
+import { ProjectService } from '../projects/project.service';
 
 @Injectable()
 export class MilestoneService {
@@ -98,7 +98,10 @@ export class MilestoneService {
     try {
       return await this.milestoneRepository.save(milestone);
     } catch (error) {
-      this.logger.error(`Error creating milestone for project ${projectId}:`);
+      this.logger.error(
+        `Error creating milestone for project ${projectId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to create milestone.');
     }
   }
@@ -127,12 +130,19 @@ export class MilestoneService {
     try {
       return await this.milestoneRepository.save(milestone);
     } catch (error) {
-      this.logger.error(`Error updating milestone ${milestoneId}:`);
+      this.logger.error(
+        `Error updating milestone ${milestoneId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to update milestone.');
     }
   }
 
-  async remove(milestoneId: string, userId: string, projectId?: string): Promise<void> {
+  async remove(
+    milestoneId: string,
+    userId: string,
+    projectId?: string,
+  ): Promise<void> {
     const milestone = await this.findOne(milestoneId, userId, [], projectId);
     const result = await this.milestoneRepository.delete(milestone.id);
     if (result.affected === 0) {
@@ -183,9 +193,11 @@ export class MilestoneService {
         return activatedMilestone;
       })
       .catch((error) => {
-        this.logger.error(`Error activating milestone ${milestoneId} for project ${projectId}:`);
+        this.logger.error(
+          `Error activating milestone ${milestoneId} for project ${projectId}:`,
+          error instanceof Error ? error.stack : undefined,
+        );
         throw new InternalServerErrorException('Failed to activate milestone.');
       });
-
   }
 }

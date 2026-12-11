@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
-import { IsEmail, IsString, IsUUID, IsNotEmpty, IsOptional } from 'class-validator';
-import { UserProfileDto } from '@profiles/dto/profile.dto';
+import {
+  IsEmail,
+  IsString,
+  IsUUID,
+  IsNotEmpty,
+  IsOptional,
+} from 'class-validator';
+import { UserProfileDto } from '../../profiles/dto/profile.dto';
 
 export class UserDto {
   @ApiProperty({ description: 'Internal User ID (UUID)' })

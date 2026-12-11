@@ -6,21 +6,21 @@ import { INestApplicationContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DatabaseConnection } from './health/database-connection';
 
-import { User } from '@users/user.entity';
-import { UserProfile } from '@profiles/profile.entity';
-import { Skill } from '@skills/skill.entity';
-import { Interest } from '@interests/interest.entity';
-import { WorkExperience } from '@work-experiences/work-experience.entity';
-import { PortfolioProject } from '@portfolio-projects/portfolio-project.entity';
-import { Project } from '@projects/project.entity';
-import { ProjectMembership } from '@projects/project-membership.entity';
-import { Milestone } from '@milestones/milestone.entity';
-import { Task } from '@tasks/task.entity';
-import { Application } from '@applications/application.entity';
-import { Bookmark } from '@bookmarks/bookmark.entity';
-import { ApplicationStatus } from '@common/enums/application-status.enum';
-import { ProjectRole } from '@common/enums/project-role.enum';
-import { TaskStatus } from '@common/enums/task-status.enum';
+import { User } from './users/user.entity';
+import { UserProfile } from './profiles/profile.entity';
+import { Skill } from './skills/skill.entity';
+import { Interest } from './interests/interest.entity';
+import { WorkExperience } from './work-experiences/work-experience.entity';
+import { PortfolioProject } from './portfolio-projects/portfolio-project.entity';
+import { Project } from './projects/project.entity';
+import { ProjectMembership } from './projects/project-membership.entity';
+import { Milestone } from './milestones/milestone.entity';
+import { Task } from './tasks/task.entity';
+import { Application } from './applications/application.entity';
+import { Bookmark } from './bookmarks/bookmark.entity';
+import { ApplicationStatus } from './common/enums/application-status.enum';
+import { ProjectRole } from './common/enums/project-role.enum';
+import { TaskStatus } from './common/enums/task-status.enum';
 
 // ===========================================================================
 // Curated demo dataset for TeamUp - a SAIT student collaboration platform.
@@ -33,7 +33,8 @@ import { TaskStatus } from '@common/enums/task-status.enum';
 const DEMO = 'DEMO'; // sentinel for "the live demo user" in owner/team fields
 
 const avatar = (n: number) => `https://i.pravatar.cc/300?img=${n}`;
-const banner = (slug: string) => `https://picsum.photos/seed/${slug}-bn/1200/300`;
+const banner = (slug: string) =>
+  `https://picsum.photos/seed/${slug}-bn/1200/300`;
 const cover = (slug: string) => `https://picsum.photos/seed/${slug}/600/400`;
 const monthsFromNow = (n: number) => {
   const d = new Date();
@@ -78,8 +79,22 @@ const DEMO_PROFILE = {
   signupExperience:
     "I've built a handful of full-stack side projects and interned on a small product team. Comfortable owning a feature end to end - schema, API, UI, and the polish in between.",
   avatar: 12,
-  skills: ['React', 'TypeScript', 'Node.js', 'NestJS', 'PostgreSQL', 'UI Design', 'Figma', 'Docker'],
-  interests: ['Web Development', 'UI/UX Design', 'Entrepreneurship', 'Cloud Computing'],
+  skills: [
+    'React',
+    'TypeScript',
+    'Node.js',
+    'NestJS',
+    'PostgreSQL',
+    'UI Design',
+    'Figma',
+    'Docker',
+  ],
+  interests: [
+    'Web Development',
+    'UI/UX Design',
+    'Entrepreneurship',
+    'Cloud Computing',
+  ],
   work: [
     {
       dateRange: 'May 2024 - Aug 2024',
@@ -129,13 +144,15 @@ const PERSONAS: Persona[] = [
       {
         dateRange: 'Jan 2024 - Present',
         workName: 'UX Designer · SAIT Student Innovation Lab',
-        description: 'Run usability sessions and turn findings into design systems the student dev teams can build on.',
+        description:
+          'Run usability sessions and turn findings into design systems the student dev teams can build on.',
       },
     ],
     portfolio: [
       {
         title: 'Rooted - Plant Care Companion',
-        description: 'An app concept that reminds you when to water, repot, and fertilize, with a calm illustrated visual language.',
+        description:
+          'An app concept that reminds you when to water, repot, and fertilize, with a calm illustrated visual language.',
         tags: ['Figma', 'UI Design', 'Illustration'],
         slug: 'rooted',
       },
@@ -151,18 +168,25 @@ const PERSONAS: Persona[] = [
     bio: 'I like the messy middle of data work - cleaning, framing the problem, and figuring out whether a model is actually helping anyone. Python by day, occasionally Go when things need to be fast.',
     avatar: 33,
     skills: ['Python', 'Machine Learning', 'Data Analysis', 'Go', 'AWS'],
-    interests: ['Machine Learning', 'Data Science', 'Artificial Intelligence', 'Sustainability'],
+    interests: [
+      'Machine Learning',
+      'Data Science',
+      'Artificial Intelligence',
+      'Sustainability',
+    ],
     work: [
       {
         dateRange: 'Jun 2023 - Present',
         workName: 'Data Science Researcher · Calgary Climate Initiative',
-        description: 'Built forecasting models for municipal energy usage and packaged them behind a small Python API.',
+        description:
+          'Built forecasting models for municipal energy usage and packaged them behind a small Python API.',
       },
     ],
     portfolio: [
       {
         title: 'GridSense - Energy Demand Forecasting',
-        description: 'A time-series model that predicts neighbourhood electricity demand to help plan load balancing.',
+        description:
+          'A time-series model that predicts neighbourhood electricity demand to help plan load balancing.',
         tags: ['Python', 'Machine Learning', 'Data Analysis'],
         slug: 'gridsense',
       },
@@ -177,19 +201,27 @@ const PERSONAS: Persona[] = [
     status: 'Growth & Content Marketer',
     bio: 'I help good products find the people who need them. Equal parts copywriting, SEO, and obsessing over the analytics dashboard. Always looking for a technical team that wants a marketer in the room early.',
     avatar: 9,
-    skills: ['Marketing', 'SEO', 'Content Writing', 'Social Media Marketing', 'Copywriting'],
+    skills: [
+      'Marketing',
+      'SEO',
+      'Content Writing',
+      'Social Media Marketing',
+      'Copywriting',
+    ],
     interests: ['Digital Marketing', 'Entrepreneurship', 'Creative Writing'],
     work: [
       {
         dateRange: 'Mar 2023 - Present',
         workName: 'Marketing Lead · Bow River Coffee Co.',
-        description: 'Grew the local roaster’s online orders through a content + email strategy and a rebuilt SEO foundation.',
+        description:
+          'Grew the local roaster’s online orders through a content + email strategy and a rebuilt SEO foundation.',
       },
     ],
     portfolio: [
       {
         title: 'Launchpad - Student Startup Newsletter',
-        description: 'Founded and grew a weekly newsletter covering Calgary student startups to 2,000+ subscribers.',
+        description:
+          'Founded and grew a weekly newsletter covering Calgary student startups to 2,000+ subscribers.',
         tags: ['Content Writing', 'SEO', 'Marketing'],
         slug: 'launchpad',
       },
@@ -204,19 +236,27 @@ const PERSONAS: Persona[] = [
     status: 'Mobile Developer · iOS & Android',
     bio: 'Mobile-first developer. I care about apps that feel native and fast, and I’ve shipped on both the App Store and Play Store. Currently going deep on Swift concurrency.',
     avatar: 52,
-    skills: ['Swift', 'Kotlin', 'iOS Development', 'Android Development', 'JavaScript'],
+    skills: [
+      'Swift',
+      'Kotlin',
+      'iOS Development',
+      'Android Development',
+      'JavaScript',
+    ],
     interests: ['Mobile Development', 'Health Tech', 'Game Development'],
     work: [
       {
         dateRange: 'Sep 2023 - Present',
         workName: 'iOS Developer · Trailhead Fitness',
-        description: 'Built the workout-tracking module and offline sync for a fitness app with 10k+ downloads.',
+        description:
+          'Built the workout-tracking module and offline sync for a fitness app with 10k+ downloads.',
       },
     ],
     portfolio: [
       {
         title: 'Summit - Hiking Trail Tracker',
-        description: 'An iOS app that logs hikes with offline maps and elevation profiles for the Canadian Rockies.',
+        description:
+          'An iOS app that logs hikes with offline maps and elevation profiles for the Canadian Rockies.',
         tags: ['Swift', 'iOS Development'],
         slug: 'summit',
       },
@@ -237,13 +277,15 @@ const PERSONAS: Persona[] = [
       {
         dateRange: 'Jan 2022 - Present',
         workName: 'DevOps Engineer · Prairie Cloud Solutions',
-        description: 'Migrated client workloads to containerized AWS infrastructure and set up zero-downtime deploys.',
+        description:
+          'Migrated client workloads to containerized AWS infrastructure and set up zero-downtime deploys.',
       },
     ],
     portfolio: [
       {
         title: 'DeployKit - One-Command Infra Templates',
-        description: 'Reusable Terraform + Docker templates that spin up a production-ready web stack in minutes.',
+        description:
+          'Reusable Terraform + Docker templates that spin up a production-ready web stack in minutes.',
         tags: ['AWS', 'Docker'],
         slug: 'deploykit',
       },
@@ -264,13 +306,15 @@ const PERSONAS: Persona[] = [
       {
         dateRange: 'May 2023 - Present',
         workName: 'Freelance Videographer',
-        description: 'Produce brand and event videos for local startups, from storyboard to final colour grade.',
+        description:
+          'Produce brand and event videos for local startups, from storyboard to final colour grade.',
       },
     ],
     portfolio: [
       {
         title: 'Reel Stories - Startup Launch Films',
-        description: 'A collection of 60-second launch films made for early-stage Calgary founders.',
+        description:
+          'A collection of 60-second launch films made for early-stage Calgary founders.',
         tags: ['Video Editing', 'Photography'],
         slug: 'reelstories',
       },
@@ -285,19 +329,28 @@ const PERSONAS: Persona[] = [
     status: 'Backend Developer · APIs & Data',
     bio: 'Backend developer who enjoys a well-designed schema more than is probably healthy. Node and Python mostly, with a soft spot for clean, well-documented APIs.',
     avatar: 16,
-    skills: ['Node.js', 'TypeScript', 'PostgreSQL', 'Python', 'MongoDB', 'NestJS'],
+    skills: [
+      'Node.js',
+      'TypeScript',
+      'PostgreSQL',
+      'Python',
+      'MongoDB',
+      'NestJS',
+    ],
     interests: ['Web Development', 'Cloud Computing', 'Data Science'],
     work: [
       {
         dateRange: 'Jun 2024 - Present',
         workName: 'Backend Intern · FinTech Foundry',
-        description: 'Built transaction-processing endpoints and added integration tests across the payments service.',
+        description:
+          'Built transaction-processing endpoints and added integration tests across the payments service.',
       },
     ],
     portfolio: [
       {
         title: 'OpenMenu - Restaurant API',
-        description: 'A public API and admin panel for restaurants to manage menus, hours, and online orders.',
+        description:
+          'A public API and admin panel for restaurants to manage menus, hours, and online orders.',
         tags: ['Node.js', 'PostgreSQL', 'NestJS'],
         slug: 'openmenu',
       },
@@ -312,19 +365,27 @@ const PERSONAS: Persona[] = [
     status: 'Founder · Business Strategy',
     bio: 'SAIT alum and second-time founder. I spend my time on strategy, fundraising, and making sure the team is building the right thing. Mentor when I can - I got a lot of help early on.',
     avatar: 68,
-    skills: ['Business Strategy', 'Financial Modeling', 'Market Research', 'Public Speaking', 'Project Management'],
+    skills: [
+      'Business Strategy',
+      'Financial Modeling',
+      'Market Research',
+      'Public Speaking',
+      'Project Management',
+    ],
     interests: ['Entrepreneurship', 'Finance', 'Sustainability'],
     work: [
       {
         dateRange: 'Jan 2021 - Present',
         workName: 'Co-Founder & CEO · Verde Logistics',
-        description: 'Bootstrapped a last-mile delivery startup focused on low-emission routes to a small profitable team.',
+        description:
+          'Bootstrapped a last-mile delivery startup focused on low-emission routes to a small profitable team.',
       },
     ],
     portfolio: [
       {
         title: 'Verde - Green Last-Mile Delivery',
-        description: 'Business case and go-to-market plan for an electric-bike delivery network in dense urban cores.',
+        description:
+          'Business case and go-to-market plan for an electric-bike delivery network in dense urban cores.',
         tags: ['Business Strategy', 'Market Research'],
         slug: 'verde',
       },
@@ -345,13 +406,15 @@ const PERSONAS: Persona[] = [
       {
         dateRange: 'Feb 2024 - Present',
         workName: 'Frontend Developer · BrightPath EdTech',
-        description: 'Build accessible, responsive learning interfaces and maintain the shared component library.',
+        description:
+          'Build accessible, responsive learning interfaces and maintain the shared component library.',
       },
     ],
     portfolio: [
       {
         title: 'ClassKit - Accessible Quiz Builder',
-        description: 'A tool that lets teachers build keyboard- and screen-reader-friendly quizzes in minutes.',
+        description:
+          'A tool that lets teachers build keyboard- and screen-reader-friendly quizzes in minutes.',
         tags: ['React', 'TypeScript', 'CSS'],
         slug: 'classkit',
       },
@@ -367,18 +430,24 @@ const PERSONAS: Persona[] = [
     bio: 'Game dev who started by modding games as a kid and never stopped. Unity and C# mostly. I love game jams and the chaos of building something playable in 48 hours.',
     avatar: 11,
     skills: ['Unity', 'C#', 'C++', 'Unreal Engine', 'JavaScript'],
-    interests: ['Game Development', 'Virtual Reality', 'Artificial Intelligence'],
+    interests: [
+      'Game Development',
+      'Virtual Reality',
+      'Artificial Intelligence',
+    ],
     work: [
       {
         dateRange: 'Sep 2023 - Present',
         workName: 'Gameplay Programmer · Indie Collective',
-        description: 'Prototype gameplay mechanics and build tools that speed up the team’s level design workflow.',
+        description:
+          'Prototype gameplay mechanics and build tools that speed up the team’s level design workflow.',
       },
     ],
     portfolio: [
       {
         title: 'Lumen - Puzzle Platformer',
-        description: 'A light-bending puzzle platformer built in Unity for a 72-hour game jam (top 5 finish).',
+        description:
+          'A light-bending puzzle platformer built in Unity for a 72-hour game jam (top 5 finish).',
         tags: ['Unity', 'C#'],
         slug: 'lumen',
       },
@@ -399,13 +468,15 @@ const PERSONAS: Persona[] = [
       {
         dateRange: 'Jan 2023 - Present',
         workName: 'Data Analyst · Foothills Health Network',
-        description: 'Built reporting dashboards that reduced manual report prep from days to minutes for clinic staff.',
+        description:
+          'Built reporting dashboards that reduced manual report prep from days to minutes for clinic staff.',
       },
     ],
     portfolio: [
       {
         title: 'PulseBoard - Clinic Analytics',
-        description: 'A dashboard that surfaces wait-time and capacity trends across a network of clinics.',
+        description:
+          'A dashboard that surfaces wait-time and capacity trends across a network of clinics.',
         tags: ['Data Analysis', 'Python'],
         slug: 'pulseboard',
       },
@@ -420,24 +491,35 @@ const PERSONAS: Persona[] = [
     status: 'Instructor · Full-Stack & Mentorship',
     bio: 'I teach full-stack development at SAIT and mentor student teams on the side. Twelve years in industry before this. My whole job is helping people get unstuck, so don’t hesitate to reach out.',
     avatar: 13,
-    skills: ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Java', 'Spring Boot', 'PostgreSQL'],
+    skills: [
+      'JavaScript',
+      'TypeScript',
+      'React',
+      'Node.js',
+      'Java',
+      'Spring Boot',
+      'PostgreSQL',
+    ],
     interests: ['Web Development', 'Education Technology', 'Cloud Computing'],
     work: [
       {
         dateRange: 'Aug 2019 - Present',
         workName: 'Software Development Instructor · SAIT',
-        description: 'Teach web and backend development and run the capstone mentorship program.',
+        description:
+          'Teach web and backend development and run the capstone mentorship program.',
       },
       {
         dateRange: 'Jun 2007 - Jul 2019',
         workName: 'Senior Engineer · Various',
-        description: 'Built and led teams across fintech and logistics products before moving into teaching.',
+        description:
+          'Built and led teams across fintech and logistics products before moving into teaching.',
       },
     ],
     portfolio: [
       {
         title: 'Capstone Mentor Handbook',
-        description: 'An open guide for student teams covering scoping, git workflow, and shipping a real MVP.',
+        description:
+          'An open guide for student teams covering scoping, git workflow, and shipping a real MVP.',
         tags: ['Project Management', 'Content Writing'],
         slug: 'mentorhandbook',
       },
@@ -452,19 +534,27 @@ const PERSONAS: Persona[] = [
     status: 'Content Creator · Social & Brand',
     bio: 'Social-first content creator. I script, shoot, and edit short-form video, and I think in hooks and retention curves. Looking for product teams who want their launch to actually get seen.',
     avatar: 20,
-    skills: ['Social Media Marketing', 'Video Editing', 'Copywriting', 'Photography', 'Content Writing'],
+    skills: [
+      'Social Media Marketing',
+      'Video Editing',
+      'Copywriting',
+      'Photography',
+      'Content Writing',
+    ],
     interests: ['Digital Marketing', 'Film Making', 'Creative Writing'],
     work: [
       {
         dateRange: 'Apr 2023 - Present',
         workName: 'Content Creator · Freelance',
-        description: 'Produce short-form video campaigns for local brands, several with 100k+ organic views.',
+        description:
+          'Produce short-form video campaigns for local brands, several with 100k+ organic views.',
       },
     ],
     portfolio: [
       {
         title: 'Hook - Short-Form Playbook',
-        description: 'A library of short-form video templates and hooks tuned for product launches.',
+        description:
+          'A library of short-form video templates and hooks tuned for product launches.',
         tags: ['Social Media Marketing', 'Video Editing'],
         slug: 'hook',
       },
@@ -485,13 +575,15 @@ const PERSONAS: Persona[] = [
       {
         dateRange: 'May 2024 - Present',
         workName: 'IT Security Intern · SecureNorth',
-        description: 'Help run vulnerability scans and document remediation steps for small-business clients.',
+        description:
+          'Help run vulnerability scans and document remediation steps for small-business clients.',
       },
     ],
     portfolio: [
       {
         title: 'SafeKeys - Password Health Checker',
-        description: 'A self-hosted tool that audits password strength and flags reused credentials across a vault.',
+        description:
+          'A self-hosted tool that audits password strength and flags reused credentials across a vault.',
         tags: ['Python', 'Docker'],
         slug: 'safekeys',
       },
@@ -506,19 +598,27 @@ const PERSONAS: Persona[] = [
     status: 'Brand & Visual Designer',
     bio: 'Brand designer who loves the moment a logo, palette, and voice finally click. I work mostly in Figma and Illustrator and care a lot about consistency across a product.',
     avatar: 31,
-    skills: ['Figma', 'Illustration', 'Graphic Design', 'Adobe XD', 'UI Design'],
+    skills: [
+      'Figma',
+      'Illustration',
+      'Graphic Design',
+      'Adobe XD',
+      'UI Design',
+    ],
     interests: ['Graphic Design', 'UI/UX Design', 'Entrepreneurship'],
     work: [
       {
         dateRange: 'Jan 2024 - Present',
         workName: 'Brand Designer · Freelance',
-        description: 'Develop brand identities and design systems for early-stage startups and student ventures.',
+        description:
+          'Develop brand identities and design systems for early-stage startups and student ventures.',
       },
     ],
     portfolio: [
       {
         title: 'Identity Kit - Startup Branding',
-        description: 'A set of complete brand identities, each with logo, type, palette, and usage guidelines.',
+        description:
+          'A set of complete brand identities, each with logo, type, palette, and usage guidelines.',
         tags: ['Figma', 'Graphic Design', 'Illustration'],
         slug: 'identitykit',
       },
@@ -541,7 +641,11 @@ interface SeedProject {
   startMonthsAgo: number;
   endMonthsAhead: number | null;
   team: string[]; // additional members (usernames or DEMO), excluding owner
-  milestones: { title: string; active: boolean; tasks: { name: string; status: TaskStatus }[] }[];
+  milestones: {
+    title: string;
+    active: boolean;
+    tasks: { name: string; status: TaskStatus }[];
+  }[];
 }
 
 const PROJECTS: SeedProject[] = [
@@ -567,18 +671,33 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Research & Design Foundation',
         active: false,
         tasks: [
-          { name: 'Run student interviews on stress and wellbeing', status: TaskStatus.DONE },
+          {
+            name: 'Run student interviews on stress and wellbeing',
+            status: TaskStatus.DONE,
+          },
           { name: 'Define core mood check-in flow', status: TaskStatus.DONE },
-          { name: 'Build high-fidelity Figma prototype', status: TaskStatus.DONE },
+          {
+            name: 'Build high-fidelity Figma prototype',
+            status: TaskStatus.DONE,
+          },
         ],
       },
       {
         title: 'Milestone 2: MVP Build',
         active: true,
         tasks: [
-          { name: 'Set up React project and design tokens', status: TaskStatus.DONE },
-          { name: 'Implement mood check-in screen', status: TaskStatus.IN_PROGRESS },
-          { name: 'Build journaling API and storage', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Set up React project and design tokens',
+            status: TaskStatus.DONE,
+          },
+          {
+            name: 'Implement mood check-in screen',
+            status: TaskStatus.IN_PROGRESS,
+          },
+          {
+            name: 'Build journaling API and storage',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Add guided breathing animation', status: TaskStatus.TODO },
         ],
       },
@@ -587,7 +706,10 @@ const PROJECTS: SeedProject[] = [
         active: false,
         tasks: [
           { name: 'Recruit 20 students for pilot', status: TaskStatus.TODO },
-          { name: 'Instrument analytics for retention', status: TaskStatus.TODO },
+          {
+            name: 'Instrument analytics for retention',
+            status: TaskStatus.TODO,
+          },
         ],
       },
     ],
@@ -600,8 +722,15 @@ const PROJECTS: SeedProject[] = [
     numOfMembers: '2-4',
     projectType: 'remote',
     mentorRequest: 'open',
-    preferredMentor: 'Someone with sustainability or transportation data experience',
-    requiredSkills: ['Python', 'React', 'Node.js', 'Data Analysis', 'PostgreSQL'],
+    preferredMentor:
+      'Someone with sustainability or transportation data experience',
+    requiredSkills: [
+      'Python',
+      'React',
+      'Node.js',
+      'Data Analysis',
+      'PostgreSQL',
+    ],
     tags: ['Web App', 'AI/ML', 'Science', 'Social Good', 'Development'],
     requiredRoles:
       'Need a frontend developer to build the trip-planning UI and a backend developer to productionize the Python model behind a clean API.',
@@ -614,9 +743,18 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Model to API',
         active: true,
         tasks: [
-          { name: 'Wrap forecasting model in a Python service', status: TaskStatus.IN_PROGRESS },
-          { name: 'Define trip and emissions data schema', status: TaskStatus.DONE },
-          { name: 'Containerize the service with Docker', status: TaskStatus.TODO },
+          {
+            name: 'Wrap forecasting model in a Python service',
+            status: TaskStatus.IN_PROGRESS,
+          },
+          {
+            name: 'Define trip and emissions data schema',
+            status: TaskStatus.DONE,
+          },
+          {
+            name: 'Containerize the service with Docker',
+            status: TaskStatus.TODO,
+          },
         ],
       },
       {
@@ -624,7 +762,10 @@ const PROJECTS: SeedProject[] = [
         active: false,
         tasks: [
           { name: 'Build route input and results UI', status: TaskStatus.TODO },
-          { name: 'Integrate map and route rendering', status: TaskStatus.TODO },
+          {
+            name: 'Integrate map and route rendering',
+            status: TaskStatus.TODO,
+          },
         ],
       },
     ],
@@ -638,7 +779,13 @@ const PROJECTS: SeedProject[] = [
     projectType: 'hybrid',
     mentorRequest: 'none',
     preferredMentor: '',
-    requiredSkills: ['React', 'TypeScript', 'Node.js', 'Machine Learning', 'Python'],
+    requiredSkills: [
+      'React',
+      'TypeScript',
+      'Node.js',
+      'Machine Learning',
+      'Python',
+    ],
     tags: ['Startup Idea', 'AI/ML', 'Web App', 'Business', 'Development'],
     requiredRoles:
       'Looking for a full-stack developer to lead the build and someone comfortable with speech/ML APIs for the feedback engine.',
@@ -651,8 +798,14 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: MVP Scope & Build',
         active: true,
         tasks: [
-          { name: 'Finalize MVP feature list with founders', status: TaskStatus.DONE },
-          { name: 'Build recording and transcript flow', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Finalize MVP feature list with founders',
+            status: TaskStatus.DONE,
+          },
+          {
+            name: 'Build recording and transcript flow',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Prototype filler-word detection', status: TaskStatus.TODO },
         ],
       },
@@ -667,9 +820,15 @@ const PROJECTS: SeedProject[] = [
     projectType: 'remote',
     mentorRequest: 'one-time',
     preferredMentor: 'Mobile dev who has shipped offline-first apps',
-    requiredSkills: ['Swift', 'Kotlin', 'iOS Development', 'Android Development'],
+    requiredSkills: [
+      'Swift',
+      'Kotlin',
+      'iOS Development',
+      'Android Development',
+    ],
     tags: ['Mobile App', 'Development', 'Social Good'],
-    requiredRoles: 'Need an Android developer (Kotlin) and a designer to refine the map and check-in screens.',
+    requiredRoles:
+      'Need an Android developer (Kotlin) and a designer to refine the map and check-in screens.',
     slug: 'trailmate',
     startMonthsAgo: 3,
     endMonthsAhead: 3,
@@ -679,8 +838,14 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Android Port',
         active: true,
         tasks: [
-          { name: 'Set up Kotlin project and shared models', status: TaskStatus.DONE },
-          { name: 'Implement offline map caching', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Set up Kotlin project and shared models',
+            status: TaskStatus.DONE,
+          },
+          {
+            name: 'Implement offline map caching',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Port safety check-in feature', status: TaskStatus.TODO },
         ],
       },
@@ -703,8 +868,20 @@ const PROJECTS: SeedProject[] = [
     projectType: 'hybrid',
     mentorRequest: 'looking',
     preferredMentor: 'EdTech or accessibility expertise welcome',
-    requiredSkills: ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'UI Design'],
-    tags: ['Web App', 'Education Technology', 'Social Good', 'Development', 'Design'],
+    requiredSkills: [
+      'React',
+      'TypeScript',
+      'Node.js',
+      'PostgreSQL',
+      'UI Design',
+    ],
+    tags: [
+      'Web App',
+      'Education Technology',
+      'Social Good',
+      'Development',
+      'Design',
+    ],
     requiredRoles:
       'Need two frontend devs, a backend dev for matching and scheduling, and a UX designer focused on accessibility.',
     slug: 'classconnect',
@@ -716,8 +893,14 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Matching Engine',
         active: true,
         tasks: [
-          { name: 'Design subject and availability schema', status: TaskStatus.DONE },
-          { name: 'Build peer-matching algorithm', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Design subject and availability schema',
+            status: TaskStatus.DONE,
+          },
+          {
+            name: 'Build peer-matching algorithm',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Create scheduling API', status: TaskStatus.TODO },
         ],
       },
@@ -725,7 +908,10 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 2: Accessible UI',
         active: false,
         tasks: [
-          { name: 'Build booking flow with keyboard support', status: TaskStatus.TODO },
+          {
+            name: 'Build booking flow with keyboard support',
+            status: TaskStatus.TODO,
+          },
           { name: 'Run screen-reader audit', status: TaskStatus.TODO },
         ],
       },
@@ -742,7 +928,8 @@ const PROJECTS: SeedProject[] = [
     preferredMentor: 'Shipped game developer for production guidance',
     requiredSkills: ['Unity', 'C#', 'Illustration', 'Graphic Design'],
     tags: ['Development', 'Content & Media', 'Personal Idea'],
-    requiredRoles: 'Looking for a gameplay programmer, a pixel artist, and a sound designer.',
+    requiredRoles:
+      'Looking for a gameplay programmer, a pixel artist, and a sound designer.',
     slug: 'pixelforge',
     startMonthsAgo: 4,
     endMonthsAhead: 8,
@@ -752,7 +939,10 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Core Loop',
         active: true,
         tasks: [
-          { name: 'Refactor dungeon generation', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Refactor dungeon generation',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Implement drop-in co-op netcode', status: TaskStatus.TODO },
           { name: 'Design starter enemy roster', status: TaskStatus.TODO },
         ],
@@ -770,7 +960,8 @@ const PROJECTS: SeedProject[] = [
     preferredMentor: '',
     requiredSkills: ['Docker', 'AWS', 'Node.js', 'Go', 'PostgreSQL'],
     tags: ['Web App', 'Development', 'Startup Idea'],
-    requiredRoles: 'Need a backend/infra developer comfortable with containers and a frontend dev for the dashboard.',
+    requiredRoles:
+      'Need a backend/infra developer comfortable with containers and a frontend dev for the dashboard.',
     slug: 'deployly',
     startMonthsAgo: 1,
     endMonthsAhead: 6,
@@ -780,7 +971,10 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Build Pipeline',
         active: true,
         tasks: [
-          { name: 'Design container build pipeline', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Design container build pipeline',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Implement subdomain routing', status: TaskStatus.TODO },
         ],
       },
@@ -795,9 +989,16 @@ const PROJECTS: SeedProject[] = [
     projectType: 'hybrid',
     mentorRequest: 'open',
     preferredMentor: 'Marketing or small-business mentor',
-    requiredSkills: ['React', 'TypeScript', 'Node.js', 'SEO', 'Content Writing'],
+    requiredSkills: [
+      'React',
+      'TypeScript',
+      'Node.js',
+      'SEO',
+      'Content Writing',
+    ],
     tags: ['Web App', 'Business', 'Content & Media', 'Development'],
-    requiredRoles: 'Looking for a full-stack developer and a designer to build the template editor.',
+    requiredRoles:
+      'Looking for a full-stack developer and a designer to build the template editor.',
     slug: 'locallens',
     startMonthsAgo: 2,
     endMonthsAhead: 4,
@@ -807,7 +1008,10 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Template Editor',
         active: true,
         tasks: [
-          { name: 'Build social post template editor', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Build social post template editor',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Create SEO checklist module', status: TaskStatus.TODO },
         ],
       },
@@ -822,9 +1026,16 @@ const PROJECTS: SeedProject[] = [
     projectType: 'hybrid',
     mentorRequest: 'looking',
     preferredMentor: 'Product analytics experience appreciated',
-    requiredSkills: ['React', 'Node.js', 'Data Analysis', 'PostgreSQL', 'TypeScript'],
+    requiredSkills: [
+      'React',
+      'Node.js',
+      'Data Analysis',
+      'PostgreSQL',
+      'TypeScript',
+    ],
     tags: ['Web App', 'Community', 'Development', 'Science'],
-    requiredRoles: 'Need a frontend dev for the dashboard, a backend dev, and a data analyst for the metrics layer.',
+    requiredRoles:
+      'Need a frontend dev for the dashboard, a backend dev, and a data analyst for the metrics layer.',
     slug: 'campuspulse',
     startMonthsAgo: 3,
     endMonthsAhead: 4,
@@ -834,8 +1045,14 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Event Core',
         active: true,
         tasks: [
-          { name: 'Build event creation and RSVP flow', status: TaskStatus.DONE },
-          { name: 'Design analytics data model', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Build event creation and RSVP flow',
+            status: TaskStatus.DONE,
+          },
+          {
+            name: 'Design analytics data model',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Build turnout dashboard', status: TaskStatus.TODO },
         ],
       },
@@ -850,8 +1067,20 @@ const PROJECTS: SeedProject[] = [
     projectType: 'remote',
     mentorRequest: 'none',
     preferredMentor: '',
-    requiredSkills: ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'UI Design'],
-    tags: ['Web App', 'Education Technology', 'Social Good', 'Development', 'Community'],
+    requiredSkills: [
+      'React',
+      'TypeScript',
+      'Node.js',
+      'PostgreSQL',
+      'UI Design',
+    ],
+    tags: [
+      'Web App',
+      'Education Technology',
+      'Social Good',
+      'Development',
+      'Community',
+    ],
     requiredRoles:
       'Open to contributors at all levels - frontend, backend, content writers for the quests, and designers.',
     slug: 'devquest',
@@ -871,8 +1100,14 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 2: Content & Community',
         active: true,
         tasks: [
-          { name: 'Write beginner HTML/CSS quest track', status: TaskStatus.IN_PROGRESS },
-          { name: 'Add contributor onboarding docs', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Write beginner HTML/CSS quest track',
+            status: TaskStatus.IN_PROGRESS,
+          },
+          {
+            name: 'Add contributor onboarding docs',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Build leaderboard', status: TaskStatus.TODO },
         ],
       },
@@ -889,7 +1124,8 @@ const PROJECTS: SeedProject[] = [
     preferredMentor: 'Design-minded engineer',
     requiredSkills: ['React', 'TypeScript', 'CSS', 'UI Design', 'Figma'],
     tags: ['Web App', 'Design', 'Development', 'Startup Idea'],
-    requiredRoles: 'Looking for two frontend developers who care about pixel-perfect, performant UI.',
+    requiredRoles:
+      'Looking for two frontend developers who care about pixel-perfect, performant UI.',
     slug: 'folio',
     startMonthsAgo: 1,
     endMonthsAhead: 4,
@@ -899,8 +1135,14 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Template System',
         active: true,
         tasks: [
-          { name: 'Build template rendering engine', status: TaskStatus.IN_PROGRESS },
-          { name: 'Implement image upload and optimization', status: TaskStatus.TODO },
+          {
+            name: 'Build template rendering engine',
+            status: TaskStatus.IN_PROGRESS,
+          },
+          {
+            name: 'Implement image upload and optimization',
+            status: TaskStatus.TODO,
+          },
         ],
       },
     ],
@@ -914,7 +1156,13 @@ const PROJECTS: SeedProject[] = [
     projectType: 'hybrid',
     mentorRequest: 'looking',
     preferredMentor: 'Full-stack engineer who has scaled a product',
-    requiredSkills: ['React', 'TypeScript', 'NestJS', 'PostgreSQL', 'UI Design'],
+    requiredSkills: [
+      'React',
+      'TypeScript',
+      'NestJS',
+      'PostgreSQL',
+      'UI Design',
+    ],
     tags: ['Web App', 'Development', 'Design', 'Personal Idea'],
     requiredRoles:
       'Looking for a frontend developer to help build out the messaging UI and a backend developer interested in the recommendation engine.',
@@ -936,7 +1184,10 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 2: Recommendations & Chat',
         active: true,
         tasks: [
-          { name: 'Integrate AI recommendation engine', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Integrate AI recommendation engine',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Design real-time messaging UI', status: TaskStatus.TODO },
           { name: 'Add notification system', status: TaskStatus.TODO },
         ],
@@ -954,7 +1205,8 @@ const PROJECTS: SeedProject[] = [
     preferredMentor: '',
     requiredSkills: ['React', 'TypeScript', 'Node.js', 'CSS'],
     tags: ['Web App', 'Community', 'Development', 'Personal Idea'],
-    requiredRoles: 'Looking for a frontend dev to help with the map view and a designer to give it some personality.',
+    requiredRoles:
+      'Looking for a frontend dev to help with the map view and a designer to give it some personality.',
     slug: 'snackmap',
     startMonthsAgo: 2,
     endMonthsAhead: 2,
@@ -964,7 +1216,10 @@ const PROJECTS: SeedProject[] = [
         title: 'Milestone 1: Map & Hours',
         active: true,
         tasks: [
-          { name: 'Build campus map with vendor pins', status: TaskStatus.IN_PROGRESS },
+          {
+            name: 'Build campus map with vendor pins',
+            status: TaskStatus.IN_PROGRESS,
+          },
           { name: 'Add open/closed hours logic', status: TaskStatus.DONE },
           { name: 'Design vendor detail card', status: TaskStatus.TODO },
         ],
@@ -974,22 +1229,64 @@ const PROJECTS: SeedProject[] = [
 ];
 
 // Applications the demo user has SENT (shows up in "My Applications").
-const DEMO_SENT_APPLICATIONS: { project: string; status: ApplicationStatus; role: string }[] = [
-  { project: 'classconnect', status: ApplicationStatus.PENDING, role: 'Frontend Developer' },
-  { project: 'pitchdeck', status: ApplicationStatus.PENDING, role: 'Full-Stack Developer' },
-  { project: 'folio', status: ApplicationStatus.INVITED, role: ProjectRole.MEMBER },
+const DEMO_SENT_APPLICATIONS: {
+  project: string;
+  status: ApplicationStatus;
+  role: string;
+}[] = [
+  {
+    project: 'classconnect',
+    status: ApplicationStatus.PENDING,
+    role: 'Frontend Developer',
+  },
+  {
+    project: 'pitchdeck',
+    status: ApplicationStatus.PENDING,
+    role: 'Full-Stack Developer',
+  },
+  {
+    project: 'folio',
+    status: ApplicationStatus.INVITED,
+    role: ProjectRole.MEMBER,
+  },
 ];
 
 // Applications OTHERS have sent to the demo user's projects (shows up as
 // "received applications" on the demo user's owned projects).
-const DEMO_RECEIVED_APPLICATIONS: { applicant: string; project: string; status: ApplicationStatus; role: string }[] = [
-  { applicant: 'grace.thompson', project: 'teamup', status: ApplicationStatus.PENDING, role: 'Frontend Developer' },
-  { applicant: 'jacob.smith', project: 'teamup', status: ApplicationStatus.PENDING, role: 'Backend Developer' },
-  { applicant: 'liam.walsh', project: 'snackmap', status: ApplicationStatus.PENDING, role: 'Frontend Developer' },
+const DEMO_RECEIVED_APPLICATIONS: {
+  applicant: string;
+  project: string;
+  status: ApplicationStatus;
+  role: string;
+}[] = [
+  {
+    applicant: 'grace.thompson',
+    project: 'teamup',
+    status: ApplicationStatus.PENDING,
+    role: 'Frontend Developer',
+  },
+  {
+    applicant: 'jacob.smith',
+    project: 'teamup',
+    status: ApplicationStatus.PENDING,
+    role: 'Backend Developer',
+  },
+  {
+    applicant: 'liam.walsh',
+    project: 'snackmap',
+    status: ApplicationStatus.PENDING,
+    role: 'Frontend Developer',
+  },
 ];
 
 // Projects the demo user has bookmarked.
-const DEMO_BOOKMARKS = ['mindease', 'ecoroute', 'devquest', 'deployly', 'campuspulse'];
+const DEMO_BOOKMARKS = [
+  'mindease',
+  'ecoroute',
+  'devquest',
+  'deployly',
+  'campuspulse',
+];
 
 async function bootstrap() {
   let app: INestApplicationContext | null = null;
@@ -1005,21 +1302,42 @@ async function bootstrap() {
     }
 
     const userRepository = app.get<Repository<User>>(getRepositoryToken(User));
-    const profileRepository = app.get<Repository<UserProfile>>(getRepositoryToken(UserProfile));
-    const skillRepository = app.get<Repository<Skill>>(getRepositoryToken(Skill));
-    const interestRepository = app.get<Repository<Interest>>(getRepositoryToken(Interest));
-    const projectRepository = app.get<Repository<Project>>(getRepositoryToken(Project));
-    const membershipRepository = app.get<Repository<ProjectMembership>>(getRepositoryToken(ProjectMembership));
-    const milestoneRepository = app.get<Repository<Milestone>>(getRepositoryToken(Milestone));
+    const profileRepository = app.get<Repository<UserProfile>>(
+      getRepositoryToken(UserProfile),
+    );
+    const skillRepository = app.get<Repository<Skill>>(
+      getRepositoryToken(Skill),
+    );
+    const interestRepository = app.get<Repository<Interest>>(
+      getRepositoryToken(Interest),
+    );
+    const projectRepository = app.get<Repository<Project>>(
+      getRepositoryToken(Project),
+    );
+    const membershipRepository = app.get<Repository<ProjectMembership>>(
+      getRepositoryToken(ProjectMembership),
+    );
+    const milestoneRepository = app.get<Repository<Milestone>>(
+      getRepositoryToken(Milestone),
+    );
     const taskRepository = app.get<Repository<Task>>(getRepositoryToken(Task));
-    const applicationRepository = app.get<Repository<Application>>(getRepositoryToken(Application));
-    const bookmarkRepository = app.get<Repository<Bookmark>>(getRepositoryToken(Bookmark));
-    const workExperienceRepository = app.get<Repository<WorkExperience>>(getRepositoryToken(WorkExperience));
-    const portfolioProjectRepository = app.get<Repository<PortfolioProject>>(getRepositoryToken(PortfolioProject));
+    const applicationRepository = app.get<Repository<Application>>(
+      getRepositoryToken(Application),
+    );
+    const bookmarkRepository = app.get<Repository<Bookmark>>(
+      getRepositoryToken(Bookmark),
+    );
+    const workExperienceRepository = app.get<Repository<WorkExperience>>(
+      getRepositoryToken(WorkExperience),
+    );
+    const portfolioProjectRepository = app.get<Repository<PortfolioProject>>(
+      getRepositoryToken(PortfolioProject),
+    );
 
     // --- Clear all generated data (keep the demo user's identity row) -------
     console.log('Clearing generated data...');
-    const deleteAll = (repo: Repository<any>) => repo.createQueryBuilder().delete().execute();
+    const deleteAll = (repo: Repository<any>) =>
+      repo.createQueryBuilder().delete().execute();
     await deleteAll(bookmarkRepository);
     await deleteAll(applicationRepository);
     await deleteAll(taskRepository);
@@ -1037,30 +1355,40 @@ async function bootstrap() {
     // --- Seed Skills & Interests, build name -> entity lookups -------------
     const allSkillNames = Array.from(
       new Set([
-        ...PERSONAS.flatMap(p => p.skills),
-        ...PROJECTS.flatMap(p => p.requiredSkills),
+        ...PERSONAS.flatMap((p) => p.skills),
+        ...PROJECTS.flatMap((p) => p.requiredSkills),
         ...DEMO_PROFILE.skills,
       ]),
     );
     const allInterestNames = Array.from(
-      new Set([...PERSONAS.flatMap(p => p.interests), ...DEMO_PROFILE.interests]),
+      new Set([
+        ...PERSONAS.flatMap((p) => p.interests),
+        ...DEMO_PROFILE.interests,
+      ]),
     );
 
     const skillByName = new Map<string, Skill>();
     for (const name of allSkillNames) {
-      const skill = await skillRepository.save(skillRepository.create({ name }));
+      const skill = await skillRepository.save(
+        skillRepository.create({ name }),
+      );
       skillByName.set(name, skill);
     }
     const interestByName = new Map<string, Interest>();
     for (const name of allInterestNames) {
-      const interest = await interestRepository.save(interestRepository.create({ name }));
+      const interest = await interestRepository.save(
+        interestRepository.create({ name }),
+      );
       interestByName.set(name, interest);
     }
-    console.log(`Seeded ${skillByName.size} skills and ${interestByName.size} interests.`);
+    console.log(
+      `Seeded ${skillByName.size} skills and ${interestByName.size} interests.`,
+    );
 
-    const skillsFor = (names: string[]) => names.map(n => skillByName.get(n)).filter((s): s is Skill => !!s);
+    const skillsFor = (names: string[]) =>
+      names.map((n) => skillByName.get(n)).filter((s): s is Skill => !!s);
     const interestsFor = (names: string[]) =>
-      names.map(n => interestByName.get(n)).filter((i): i is Interest => !!i);
+      names.map((n) => interestByName.get(n)).filter((i): i is Interest => !!i);
 
     // username -> User (resolved as we create them); DEMO resolved below
     const userByName = new Map<string, User>();
@@ -1076,7 +1404,9 @@ async function bootstrap() {
       );
     }
     if (!demoUser.profile) {
-      demoUser.profile = await profileRepository.save(profileRepository.create({ userId: demoUser.id }));
+      demoUser.profile = await profileRepository.save(
+        profileRepository.create({ userId: demoUser.id }),
+      );
     }
     const dp = demoUser.profile;
     dp.userType = DEMO_PROFILE.userType;
@@ -1091,10 +1421,12 @@ async function bootstrap() {
     dp.interests = interestsFor(DEMO_PROFILE.interests);
     await profileRepository.save(dp);
     await workExperienceRepository.save(
-      DEMO_PROFILE.work.map(w => workExperienceRepository.create({ ...w, profileId: dp.id })),
+      DEMO_PROFILE.work.map((w) =>
+        workExperienceRepository.create({ ...w, profileId: dp.id }),
+      ),
     );
     await portfolioProjectRepository.save(
-      DEMO_PROFILE.portfolio.map(pp =>
+      DEMO_PROFILE.portfolio.map((pp) =>
         portfolioProjectRepository.create({
           profileId: dp.id,
           title: pp.title,
@@ -1111,7 +1443,10 @@ async function bootstrap() {
     console.log('Seeding community members...');
     for (const persona of PERSONAS) {
       const email = `${persona.username}@students.teamup.dev`;
-      let user = await userRepository.findOne({ where: { email }, relations: ['profile'] });
+      let user = await userRepository.findOne({
+        where: { email },
+        relations: ['profile'],
+      });
       if (!user) {
         user = userRepository.create({
           cognitoSub: `seed-${persona.username}`,
@@ -1121,10 +1456,15 @@ async function bootstrap() {
           profile: profileRepository.create({}),
         });
         user = await userRepository.save(user);
-        user = (await userRepository.findOne({ where: { id: user.id }, relations: ['profile'] }))!;
+        user = (await userRepository.findOne({
+          where: { id: user.id },
+          relations: ['profile'],
+        }))!;
       }
       if (!user.profile) {
-        user.profile = await profileRepository.save(profileRepository.create({ userId: user.id }));
+        user.profile = await profileRepository.save(
+          profileRepository.create({ userId: user.id }),
+        );
       }
 
       // Seeded users have no preferred name; clear any handle left by older seeds.
@@ -1147,10 +1487,12 @@ async function bootstrap() {
       await profileRepository.save(p);
 
       await workExperienceRepository.save(
-        persona.work.map(w => workExperienceRepository.create({ ...w, profileId: p.id })),
+        persona.work.map((w) =>
+          workExperienceRepository.create({ ...w, profileId: p.id }),
+        ),
       );
       await portfolioProjectRepository.save(
-        persona.portfolio.map(pp =>
+        persona.portfolio.map((pp) =>
           portfolioProjectRepository.create({
             profileId: p.id,
             title: pp.title,
@@ -1176,7 +1518,10 @@ async function bootstrap() {
     for (const sp of PROJECTS) {
       const owner = resolveUser(sp.owner);
       const startDate = monthsFromNow(-sp.startMonthsAgo);
-      const endDate = sp.endMonthsAhead === null ? undefined : monthsFromNow(sp.endMonthsAhead);
+      const endDate =
+        sp.endMonthsAhead === null
+          ? undefined
+          : monthsFromNow(sp.endMonthsAhead);
 
       const project = await projectRepository.save(
         projectRepository.create({
@@ -1199,13 +1544,21 @@ async function bootstrap() {
 
       // Owner membership
       await membershipRepository.save(
-        membershipRepository.create({ projectId: project.id, userId: owner.id, role: ProjectRole.OWNER }),
+        membershipRepository.create({
+          projectId: project.id,
+          userId: owner.id,
+          role: ProjectRole.OWNER,
+        }),
       );
       // Team memberships
       const teamUsers = sp.team.map(resolveUser);
       for (const member of teamUsers) {
         await membershipRepository.save(
-          membershipRepository.create({ projectId: project.id, userId: member.id, role: ProjectRole.MEMBER }),
+          membershipRepository.create({
+            projectId: project.id,
+            userId: member.id,
+            role: ProjectRole.MEMBER,
+          }),
         );
       }
 
@@ -1223,7 +1576,9 @@ async function bootstrap() {
         );
         for (const t of m.tasks) {
           const assignee =
-            t.status === TaskStatus.TODO ? undefined : assignees[assignIdx++ % assignees.length];
+            t.status === TaskStatus.TODO
+              ? undefined
+              : assignees[assignIdx++ % assignees.length];
           await taskRepository.save(
             taskRepository.create({
               milestoneId: milestone.id,
@@ -1236,12 +1591,19 @@ async function bootstrap() {
         }
       }
     }
-    console.log(`Seeded ${PROJECTS.length} projects with milestones, tasks, and teams.`);
+    console.log(
+      `Seeded ${PROJECTS.length} projects with milestones, tasks, and teams.`,
+    );
 
     // --- Applications -----------------------------------------------------
     console.log('Seeding applications...');
     let appCount = 0;
-    const saveApplication = async (applicant: User, project: Project, status: ApplicationStatus, role: string) => {
+    const saveApplication = async (
+      applicant: User,
+      project: Project,
+      status: ApplicationStatus,
+      role: string,
+    ) => {
       await applicationRepository.save(
         applicationRepository.create({
           applicantId: applicant.id,
@@ -1254,25 +1616,52 @@ async function bootstrap() {
     };
 
     for (const a of DEMO_SENT_APPLICATIONS) {
-      await saveApplication(demoUser, projectBySlug.get(a.project)!, a.status, a.role);
+      await saveApplication(
+        demoUser,
+        projectBySlug.get(a.project)!,
+        a.status,
+        a.role,
+      );
     }
     for (const a of DEMO_RECEIVED_APPLICATIONS) {
-      await saveApplication(resolveUser(a.applicant), projectBySlug.get(a.project)!, a.status, a.role);
+      await saveApplication(
+        resolveUser(a.applicant),
+        projectBySlug.get(a.project)!,
+        a.status,
+        a.role,
+      );
     }
     // A few pending applications between community members so non-demo projects
     // also show inbound interest.
     const extraApps: { applicant: string; slug: string; role: string }[] = [
       { applicant: 'jacob.smith', slug: 'ecoroute', role: 'Backend Developer' },
-      { applicant: 'grace.thompson', slug: 'mindease', role: 'Frontend Developer' },
+      {
+        applicant: 'grace.thompson',
+        slug: 'mindease',
+        role: 'Frontend Developer',
+      },
       { applicant: 'noah.fischer', slug: 'locallens', role: 'Video Editor' },
-      { applicant: 'isabella.santos', slug: 'classconnect', role: 'UX Designer' },
-      { applicant: 'liam.walsh', slug: 'pixelforge', role: 'Gameplay Programmer' },
+      {
+        applicant: 'isabella.santos',
+        slug: 'classconnect',
+        role: 'UX Designer',
+      },
+      {
+        applicant: 'liam.walsh',
+        slug: 'pixelforge',
+        role: 'Gameplay Programmer',
+      },
     ];
     for (const e of extraApps) {
       const applicant = resolveUser(e.applicant);
       const project = projectBySlug.get(e.slug)!;
       if (project.ownerId === applicant.id) continue;
-      await saveApplication(applicant, project, ApplicationStatus.PENDING, e.role);
+      await saveApplication(
+        applicant,
+        project,
+        ApplicationStatus.PENDING,
+        e.role,
+      );
     }
     console.log(`Seeded ${appCount} applications.`);
 
@@ -1282,7 +1671,12 @@ async function bootstrap() {
     for (const slug of DEMO_BOOKMARKS) {
       const project = projectBySlug.get(slug);
       if (!project) continue;
-      await bookmarkRepository.save(bookmarkRepository.create({ userId: demoUser.id, projectId: project.id }));
+      await bookmarkRepository.save(
+        bookmarkRepository.create({
+          userId: demoUser.id,
+          projectId: project.id,
+        }),
+      );
       bookmarkCount++;
     }
     console.log(`Seeded ${bookmarkCount} bookmarks.`);
@@ -1299,4 +1693,4 @@ async function bootstrap() {
   }
 }
 
-bootstrap();
+void bootstrap();

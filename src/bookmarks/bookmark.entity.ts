@@ -7,8 +7,8 @@ import {
   Index,
   Column,
 } from 'typeorm';
-import { User } from '@users/user.entity';
-import { Project } from '@projects/project.entity';
+import { User } from '../users/user.entity';
+import { Project } from '../projects/project.entity';
 
 @Entity('user_project_bookmarks')
 @Index(['userId', 'projectId'], { unique: true }) // Prevent duplicate bookmarks

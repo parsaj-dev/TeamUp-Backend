@@ -19,7 +19,7 @@ export class SkillsController {
   async findAll(): Promise<SkillDto[]> {
     const skills = await this.skillService.findAll();
     // Map entities to DTOs
-    return skills.map(this.mapSkillToDto);
+    return skills.map((s) => this.mapSkillToDto(s));
   }
 
   // --- DTO Mapping Helper ---

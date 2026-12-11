@@ -11,8 +11,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, QueryFailedError } from 'typeorm';
 import { User } from './user.entity';
 import { CreateOrUpdateUserDto, UserDto, SimpleUserDto } from './dto/user.dto';
-import { UserProfile } from '@profiles/profile.entity';
-import { ProfileService } from '@profiles/profile.service';
+import { UserProfile } from '../profiles/profile.entity';
+import { ProfileService } from '../profiles/profile.service';
 
 interface PostgresError extends Error {
   code: string;
@@ -23,10 +23,10 @@ export class UserService {
   private readonly logger = new Logger(UserService.name);
 
   constructor(
-      @InjectRepository(User)
-      private readonly userRepository: Repository<User>,
-      @Inject(forwardRef(() => ProfileService))
-      private readonly profileService: ProfileService,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+    @Inject(forwardRef(() => ProfileService))
+    private readonly profileService: ProfileService,
   ) {}
 
   /**
@@ -58,7 +58,10 @@ export class UserService {
         preferredUsername: user.preferredUsername,
       }));
     } catch (error) {
-      this.logger.error('Error finding all users:');
+      this.logger.error(
+        'Error finding all users:',
+        error instanceof Error ? error.stack : undefined,
+      );
       throw new InternalServerErrorException('Failed to retrieve users list');
     }
   }
@@ -67,19 +70,19 @@ export class UserService {
    * Finds a users by ID and maps it to UserDto, optionally including a mapped profile.
    */
   async findOneMapped(
-      userId: string,
-      includeProfile: boolean = false,
-      includePrivate: boolean = false,
+    userId: string,
+    includeProfile: boolean = false,
+    includePrivate: boolean = false,
   ): Promise<UserDto> {
     const relationsToLoad = includeProfile
-        ? [
+      ? [
           'profile',
           'profile.skills',
           'profile.interests',
           'profile.workExperiences',
           'profile.portfolioProjects',
         ]
-        : [];
+      : [];
     const user = await this.findOne(userId, relationsToLoad);
 
     const userDto: UserDto = {
@@ -110,8 +113,8 @@ export class UserService {
    * Optionally loads relations.
    */
   async findByCognitoSub(
-      cognitoSub: string,
-      relations: string[] = [],
+    cognitoSub: string,
+    relations: string[] = [],
   ): Promise<User | null> {
     return this.userRepository.findOne({ where: { cognitoSub }, relations });
   }
@@ -121,8 +124,8 @@ export class UserService {
    * Optionally loads relations.
    */
   async findByEmail(
-      email: string,
-      relations: string[] = [],
+    email: string,
+    relations: string[] = [],
   ): Promise<User | null> {
     return this.userRepository.findOne({ where: { email }, relations });
   }
@@ -166,13 +169,19 @@ export class UserService {
             throw new ConflictException(`Email "${dto.email}" already exists.`);
           }
           if (error.message.includes('users_cognitoSub_key')) {
-            throw new ConflictException( `Cognito Sub "${dto.cognitoSub}" already exists.` );
+            throw new ConflictException(
+              `Cognito Sub "${dto.cognitoSub}" already exists.`,
+            );
           }
-          throw new ConflictException( 'A unique constraint violation occurred.' );
+          throw new ConflictException(
+            'A unique constraint violation occurred.',
+          );
         }
       }
       this.logger.error('Error in createOrUpdateFromCognito:');
-      throw new InternalServerErrorException( 'Failed to create or update users.' );
+      throw new InternalServerErrorException(
+        'Failed to create or update users.',
+      );
     }
   }
 
@@ -180,8 +189,8 @@ export class UserService {
    * Updates basic users details (like name).
    */
   async updateUserCoreInfo(
-      userId: string,
-      data: Partial<Pick<User, 'firstName' | 'lastName' | 'preferredUsername'>>,
+    userId: string,
+    data: Partial<Pick<User, 'firstName' | 'lastName' | 'preferredUsername'>>,
   ): Promise<User> {
     const user = await this.findOne(userId);
     if (data.firstName) user.firstName = data.firstName;
@@ -191,8 +200,13 @@ export class UserService {
     try {
       return await this.userRepository.save(user);
     } catch (error) {
-      this.logger.error(`Error updating core info for user ${userId}:`);
-      throw new InternalServerErrorException( 'Failed to update users core information.' );
+      this.logger.error(
+        `Error updating core info for user ${userId}:`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw new InternalServerErrorException(
+        'Failed to update users core information.',
+      );
     }
   }
 }

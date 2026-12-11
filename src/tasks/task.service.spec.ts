@@ -100,7 +100,10 @@ describe('TaskService.findOne / list scoping', () => {
     const { service, tasks } = build();
     tasks.findOne.mockResolvedValue(null);
     await expect(
-      service.findOne('t1', USER, [], { projectId: 'p1', milestoneId: 'other' }),
+      service.findOne('t1', USER, [], {
+        projectId: 'p1',
+        milestoneId: 'other',
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(tasks.findOne).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 't1', milestoneId: 'other' } }),
@@ -110,7 +113,9 @@ describe('TaskService.findOne / list scoping', () => {
   it('lists tasks only after the permission check passes', async () => {
     const { service, tasks, milestones } = build();
     tasks.find.mockResolvedValue([{ id: 't1' }]);
-    await expect(service.findAllByMilestoneId('ms1', USER)).resolves.toHaveLength(1);
+    await expect(
+      service.findAllByMilestoneId('ms1', USER),
+    ).resolves.toHaveLength(1);
     milestones.findOne.mockRejectedValue(new Error('forbidden'));
     await expect(service.findAllByMilestoneId('ms1', USER)).rejects.toThrow();
   });
@@ -121,7 +126,7 @@ describe('TaskService.update / assign', () => {
     const { service, tasks, users } = build();
     const stored = storedTask({ name: 'old' }) as any;
     tasks.findOne.mockResolvedValue(stored);
-    await service.update('t1', { name: 'new' } as never, USER);
+    await service.update('t1', { name: 'new' }, USER);
     expect(stored.name).toBe('new');
     expect(users.findOne).not.toHaveBeenCalled();
   });
@@ -130,9 +135,9 @@ describe('TaskService.update / assign', () => {
     const { service, tasks } = build();
     const stored = storedTask();
     tasks.findOne.mockResolvedValue(stored);
-    await service.assign('t1', { assigneeId: MEMBER } as never, USER);
+    await service.assign('t1', { assigneeId: MEMBER }, USER);
     expect(stored.assigneeId).toBe(MEMBER);
-    await service.update('t1', { assigneeId: null } as never, USER);
+    await service.update('t1', { assigneeId: null }, USER);
     expect(stored.assigneeId).toBeNull();
   });
 
@@ -140,12 +145,12 @@ describe('TaskService.update / assign', () => {
     const { service, tasks, users } = build();
     tasks.findOne.mockResolvedValue(storedTask());
     await expect(
-      service.assign('t1', { assigneeId: STRANGER } as never, USER),
+      service.assign('t1', { assigneeId: STRANGER }, USER),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     users.findOne.mockRejectedValue(new NotFoundException());
     await expect(
-      service.assign('t1', { assigneeId: 'ghost' } as never, USER),
+      service.assign('t1', { assigneeId: 'ghost' }, USER),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -154,7 +159,7 @@ describe('TaskService.update / assign', () => {
     tasks.findOne.mockResolvedValue(storedTask());
     tasks.save.mockRejectedValue(new Error('x'));
     await expect(
-      service.update('t1', { name: 'n' } as never, USER),
+      service.update('t1', { name: 'n' }, USER),
     ).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });

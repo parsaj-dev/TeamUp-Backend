@@ -9,7 +9,9 @@ import { createProject } from './helpers/fixtures';
 // Integration tests against a real Redis, DB index 1 (never DB 0).
 const REDIS_URL = process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:6379/1';
 const llm = (content: unknown) =>
-  Promise.resolve(new Response(JSON.stringify({ choices: [{ message: { content } }] })));
+  Promise.resolve(
+    new Response(JSON.stringify({ choices: [{ message: { content } }] })),
+  );
 
 let raw: Redis;
 beforeAll(() => {
@@ -57,7 +59,9 @@ describe('RedisThrottlerStorage against real Redis', () => {
     const third = await one.increment('ip', 1_000, 2, 0, 'default');
     expect(third).toMatchObject({ totalHits: 3, isBlocked: true });
     await new Promise((r) => setTimeout(r, 1_100));
-    expect((await two.increment('ip', 1_000, 2, 0, 'default')).totalHits).toBe(1);
+    expect((await two.increment('ip', 1_000, 2, 0, 'default')).totalHits).toBe(
+      1,
+    );
     a.disconnect();
     b.disconnect();
   });
@@ -69,18 +73,27 @@ describe('Recommendations cache through the HTTP API (real Redis)', () => {
   let fetchSpy: jest.SpyInstance;
 
   beforeAll(async () => {
-    ctx = await startApp({ REDIS_URL, RECOMMENDATIONS_CACHE_TTL_SECONDS: '600' });
+    ctx = await startApp({
+      REDIS_URL,
+      RECOMMENDATIONS_CACHE_TTL_SECONDS: '600',
+    });
     await raw.flushdb();
     projectId = (await createProject(ctx.as('bob'), { title: 'Mapper' })).id;
-    await ctx.as('alice').patch('/profiles/me').send({ skills: ['React'] }).expect(200);
+    await ctx
+      .as('alice')
+      .patch('/profiles/me')
+      .send({ skills: ['React'] })
+      .expect(200);
   });
   afterAll(() => ctx.close());
   beforeEach(() => {
-    fetchSpy = jest
-      .spyOn(global, 'fetch')
-      .mockImplementation(() =>
-        llm(JSON.stringify({ recommendations: [{ projectId, reasons: ['React'] }] })),
-      );
+    fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(() =>
+      llm(
+        JSON.stringify({
+          recommendations: [{ projectId, reasons: ['React'] }],
+        }),
+      ),
+    );
   });
   afterEach(() => fetchSpy.mockRestore());
 
@@ -100,7 +113,9 @@ describe('Recommendations cache through the HTTP API (real Redis)', () => {
       .http()
       .get('/health')
       .set('Origin', 'http://localhost:5173');
-    expect(preflightish.headers['access-control-expose-headers']).toContain('x-cache');
+    expect(preflightish.headers['access-control-expose-headers']).toContain(
+      'x-cache',
+    );
   });
 
   it('a profile change invalidates the cached entry', async () => {
@@ -108,7 +123,10 @@ describe('Recommendations cache through the HTTP API (real Redis)', () => {
     await alice.get('/recommendations/projects').expect(200);
     const key = `rec:${await alice.id()}`;
     expect(await raw.exists(key)).toBe(1);
-    await alice.patch('/profiles/me').send({ interests: ['Maps'] }).expect(200);
+    await alice
+      .patch('/profiles/me')
+      .send({ interests: ['Maps'] })
+      .expect(200);
     expect(await raw.exists(key)).toBe(0);
     const after = await alice.get('/recommendations/projects').expect(200);
     expect(after.headers['x-cache']).toBe('MISS');
@@ -151,11 +169,13 @@ describe('Redis outage never fails requests', () => {
 
   it('recommendations fall through to the LLM on every request', async () => {
     const project = await createProject(ctx.as('bob'));
-    fetchSpy = jest
-      .spyOn(global, 'fetch')
-      .mockImplementation(() =>
-        llm(JSON.stringify({ recommendations: [{ projectId: project.id, reasons: [] }] })),
-      );
+    fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(() =>
+      llm(
+        JSON.stringify({
+          recommendations: [{ projectId: project.id, reasons: [] }],
+        }),
+      ),
+    );
     const alice = ctx.as('alice');
     const first = await alice.get('/recommendations/projects').expect(200);
     const second = await alice.get('/recommendations/projects').expect(200);
@@ -166,17 +186,27 @@ describe('Redis outage never fails requests', () => {
   });
 
   it('ordinary requests and profile updates still work', async () => {
-    await ctx.as('alice').patch('/profiles/me').send({ bio: 'still fine' }).expect(200);
+    await ctx
+      .as('alice')
+      .patch('/profiles/me')
+      .send({ bio: 'still fine' })
+      .expect(200);
     await ctx.http().get('/projects').expect(200);
   });
 
   it('/health/ready is 200 "degraded", not 503', async () => {
     const res = await ctx.http().get('/health/ready').expect(200);
-    expect(res.body).toEqual({ status: 'degraded', database: 'up', redis: 'down' });
+    expect(res.body).toEqual({
+      status: 'degraded',
+      database: 'up',
+      redis: 'down',
+    });
   });
 
   it('/health/ready is still 503 when the database is down', async () => {
-    const spy = jest.spyOn(ctx.app.get(DataSource), 'query').mockRejectedValueOnce(new Error('x'));
+    const spy = jest
+      .spyOn(ctx.app.get(DataSource), 'query')
+      .mockRejectedValueOnce(new Error('x'));
     await ctx.http().get('/health/ready').expect(503);
     spy.mockRestore();
   });

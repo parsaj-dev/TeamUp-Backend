@@ -25,12 +25,12 @@ import {
   AssignTaskDto,
   TaskDto,
 } from './dto/task.dto';
-import { JwtAuthGuard } from '@auth/jwt-auth.guard';
-import { CurrentUser } from '@common/decorators/current-user.decorator';
-import { User } from '@users/user.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 import { Task } from './task.entity';
 // import { OmitType } from '@nestjs/swagger'; // For mapping assignee
-import { EmbeddedUserDto } from '@users/dto/user.dto';
+import { EmbeddedUserDto } from '../users/dto/user.dto';
 
 @ApiTags('projects') // Group under projects
 @ApiBearerAuth()
@@ -98,7 +98,12 @@ export class TaskController {
     @Body() createDto: CreateTaskDto,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    const task = await this.taskService.create(milestoneId, createDto, user.id, projectId);
+    const task = await this.taskService.create(
+      milestoneId,
+      createDto,
+      user.id,
+      projectId,
+    );
     return this.mapTaskToDto(task);
   }
 
@@ -128,7 +133,10 @@ export class TaskController {
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    const task = await this.taskService.findOne(taskId, user.id, ['assignee'], { projectId, milestoneId });
+    const task = await this.taskService.findOne(taskId, user.id, ['assignee'], {
+      projectId,
+      milestoneId,
+    });
     return this.mapTaskToDto(task);
   }
 
@@ -163,7 +171,10 @@ export class TaskController {
     @Body() updateDto: UpdateTaskDto,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    const task = await this.taskService.update(taskId, updateDto, user.id, { projectId, milestoneId });
+    const task = await this.taskService.update(taskId, updateDto, user.id, {
+      projectId,
+      milestoneId,
+    });
     return this.mapTaskToDto(task);
   }
 
@@ -203,7 +214,10 @@ export class TaskController {
     @Body() assignDto: AssignTaskDto,
     @CurrentUser() user: User,
   ): Promise<TaskDto> {
-    const task = await this.taskService.assign(taskId, assignDto, user.id, { projectId, milestoneId });
+    const task = await this.taskService.assign(taskId, assignDto, user.id, {
+      projectId,
+      milestoneId,
+    });
     return this.mapTaskToDto(task);
   }
 
@@ -239,17 +253,16 @@ export class TaskController {
 
   // --- DTO Mapping Helper ---
   private mapTaskToDto(task: Task): TaskDto {
-    const assigneeDto: EmbeddedUserDto | null =
-      task.assignee
-        ? {
-            id: task.assignee.id,
-            firstName: task.assignee.firstName,
-            lastName: task.assignee.lastName,
-            preferredUsername: task.assignee.preferredUsername,
-            createdAt: task.assignee.createdAt,
-            updatedAt: task.assignee.updatedAt,
-          }
-        : null;
+    const assigneeDto: EmbeddedUserDto | null = task.assignee
+      ? {
+          id: task.assignee.id,
+          firstName: task.assignee.firstName,
+          lastName: task.assignee.lastName,
+          preferredUsername: task.assignee.preferredUsername,
+          createdAt: task.assignee.createdAt,
+          updatedAt: task.assignee.updatedAt,
+        }
+      : null;
 
     return {
       id: task.id,

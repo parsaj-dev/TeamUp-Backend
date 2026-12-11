@@ -84,7 +84,9 @@ export class SkillService {
           (error as QueryFailedError & { code?: string }).code === '23505'
         ) {
           // Unique constraint violation likely means another request created it concurrently
-          this.logger.warn('Concurrent insert while saving skills. Re-fetching.');
+          this.logger.warn(
+            'Concurrent insert while saving skills. Re-fetching.',
+          );
           // Re-fetch all required skills to ensure consistency
           return this.skillRepository.find({
             where: { name: In(uniqueNames) },
