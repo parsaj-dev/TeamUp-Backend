@@ -1,0 +1,56 @@
+name: Sync env to Vercel (one-off)
+
+# Copies the database and Cognito settings that only exist as GitHub secrets
+# into the Vercel project. Runs when this ops branch is pushed.
+on:
+  push:
+    branches: ['ops/vercel-env']
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      DB_HOST: ${{ secrets.DB_HOST }}
+      DB_PORT: ${{ secrets.DB_PORT }}
+      DB_USERNAME: ${{ secrets.DB_USERNAME }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      DB_DATABASE: ${{ secrets.DB_DATABASE }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+      COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      DEMO_USER_EMAIL: ${{ secrets.DEMO_USER_EMAIL }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Push settings to Vercel
+        run: |
+          set -eu
+          npm i -g vercel@latest >/dev/null 2>&1
+          add() {
+            if [ -z "$2" ]; then echo "skip $1 (empty)"; return; fi
+            printf '%s' "$2" | vercel env add "$1" production --force --token "$VERCEL_TOKEN" >/dev/null 2>&1 && echo "set $1" || { echo "FAILED $1"; exit 1; }
+          }
+          case "$DB_HOST" in
+            *-pooler*) POOLED="$DB_HOST" ;;
+            *) POOLED="$(printf '%s' "$DB_HOST" | sed 's/^\([^.]*\)\./\1-pooler./')" ;;
+          esac
+          echo "database region: $(printf '%s' "$DB_HOST" | cut -d. -f2-)"
+          add DB_HOST "$POOLED"
+          add DB_PORT "$DB_PORT"
+          add DB_USERNAME "$DB_USERNAME"
+          add DB_PASSWORD "$DB_PASSWORD"
+          add DB_DATABASE "$DB_DATABASE"
+          add DB_SSL true
+          add AWS_REGION "$AWS_REGION"
+          add COGNITO_USER_POOL_ID "$COGNITO_USER_POOL_ID"
+          add COGNITO_CLIENT_ID "$COGNITO_CLIENT_ID"
+          add GEMINI_API_KEY "$GEMINI_API_KEY"
+          add DEMO_USER_EMAIL "$DEMO_USER_EMAIL"
+          add NODE_ENV production
+          add CORS_ORIGIN "https://teamup.parsaj.dev"
+          add LLM_PROVIDER groq
