@@ -1,4 +1,5 @@
 import {
+  Logger,
   Controller,
   Get,
   Post,
@@ -38,6 +39,8 @@ import { PortfolioProject } from './portfolio-project.entity';
 @UseGuards(JwtAuthGuard)
 @Controller('profiles/me/portfolio-projects') // Nested route under user's profile
 export class PortfolioProjectController {
+  private readonly logger = new Logger(PortfolioProjectController.name);
+
   constructor(
     private readonly portfolioProjectService: PortfolioProjectService,
     private readonly profileService: ProfileService, // Inject to get profile ID
@@ -52,10 +55,7 @@ export class PortfolioProjectController {
       if (error instanceof NotFoundException) {
         throw new NotFoundException('Profile not found for the current user.');
       }
-      console.error(
-        `Error fetching profile ID for user ${user.id} in PortfolioProjectController:`,
-        error,
-      );
+      this.logger.error(`Error fetching profile ID for user ${user.id} in PortfolioProjectController:`);
       throw new InternalServerErrorException(
         'Failed to retrieve profile context.',
       );

@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { INestApplicationContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DatabaseConnection } from './health/database-connection';
 
 import { User } from '@users/user.entity';
 import { UserProfile } from '@profiles/profile.entity';
@@ -994,7 +995,7 @@ async function bootstrap() {
   let app: INestApplicationContext | null = null;
   try {
     app = await NestFactory.createApplicationContext(AppModule);
-    await app.init();
+    await app.get(DatabaseConnection).connect();
     console.log('NestJS context initialized.');
 
     const configService = app.get(ConfigService);
@@ -1104,7 +1105,7 @@ async function bootstrap() {
       ),
     );
     userByName.set(DEMO, demoUser);
-    console.log(`Enriched demo user profile for ${demoUser.email}.`);
+    console.log('Enriched demo user profile.');
 
     // --- Synthetic community members (find-or-create, then enrich) --------
     console.log('Seeding community members...');

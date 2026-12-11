@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -32,6 +33,8 @@ import { TaskDto } from '@tasks/dto/task.dto'; // For mapping
 
 @Injectable()
 export class ProjectService {
+  private readonly logger = new Logger(ProjectService.name);
+
   constructor(
     @InjectRepository(Project)
     private readonly projectRepository: Repository<Project>,
@@ -105,7 +108,7 @@ export class ProjectService {
       // Re-fetch with default relations for consistent response object
       return this.findOne(savedProject.id, this.defaultProjectRelations);
     } catch (error) {
-      console.error('Error creating project:', error);
+      this.logger.error('Error creating project:');
       throw new InternalServerErrorException('Failed to create project.');
     }
   }
@@ -176,7 +179,7 @@ export class ProjectService {
       const [projects, total] = await query.getManyAndCount();
       return { projects, total };
     } catch (error) {
-      console.error('Error finding projects:', error);
+      this.logger.error('Error finding projects:');
       throw new InternalServerErrorException('Failed to retrieve projects.');
     }
   }
@@ -249,7 +252,7 @@ export class ProjectService {
       // Re-fetch with default relations for consistent response object
       return this.findOne(updatedProject.id, this.defaultProjectRelations);
     } catch (error) {
-      console.error(`Error updating project ${id}:`, error);
+      this.logger.error(`Error updating project ${id}:`);
       throw new InternalServerErrorException('Failed to update project.');
     }
   }
@@ -344,10 +347,7 @@ export class ProjectService {
           `User ${userToAdd.firstName} is already a member of this project (concurrent add).`,
         );
       }
-      console.error(
-        `Error adding member ${addDto.userId} to project ${projectId}:`,
-        error,
-      );
+      this.logger.error(`Error adding member ${addDto.userId} to project ${projectId}:`);
       throw new InternalServerErrorException('Failed to add member.');
     }
   }
@@ -417,10 +417,7 @@ export class ProjectService {
     try {
       return await this.membershipRepository.save(membership);
     } catch (error) {
-      console.error(
-        `Error updating role for member ${memberUserId} in project ${projectId}:`,
-        error,
-      );
+      this.logger.error(`Error updating role for member ${memberUserId} in project ${projectId}:`);
       throw new InternalServerErrorException('Failed to update member role.');
     }
   }

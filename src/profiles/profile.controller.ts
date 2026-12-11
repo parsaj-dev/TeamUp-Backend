@@ -1,4 +1,5 @@
 import {
+  Logger,
   Controller,
   Get,
   Patch,
@@ -27,6 +28,8 @@ import { User } from '@users/user.entity';
 @ApiTags('profiles')
 @Controller('profiles')
 export class ProfileController {
+  private readonly logger = new Logger(ProfileController.name);
+
   constructor(private readonly profileService: ProfileService) {}
 
   @UseGuards(JwtAuthGuard)
@@ -55,7 +58,7 @@ export class ProfileController {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error('Error fetching current user profile:', error);
+      this.logger.error('Error fetching current user profile:');
       throw new InternalServerErrorException('Failed to retrieve profile.');
     }
   }
@@ -92,7 +95,7 @@ export class ProfileController {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error('Error updating current user profile:', error);
+      this.logger.error('Error updating current user profile:');
       throw new InternalServerErrorException('Failed to update profile.');
     }
   }
@@ -133,7 +136,7 @@ export class ProfileController {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error('Error completing signup profile:', error);
+      this.logger.error('Error completing signup profile:');
       throw new InternalServerErrorException(
         'Failed to save profile signup data.',
       );

@@ -1,12 +1,11 @@
 import {
+  Logger,
   Controller,
   Get,
   Post,
-  Body,
   UseGuards,
   NotFoundException,
   InternalServerErrorException,
-  ConflictException,
   Param,
   ParseUUIDPipe,
 } from '@nestjs/common';
@@ -18,7 +17,7 @@ import {
   ApiParam,
 } from '@nestjs/swagger';
 import { UserService } from './user.service';
-import { UserDto, CreateOrUpdateUserDto, SimpleUserDto } from './dto/user.dto';
+import { UserDto, SimpleUserDto } from './dto/user.dto';
 import { JwtAuthGuard } from '@auth/jwt-auth.guard';
 import { CurrentUser } from '@common/decorators/current-user.decorator';
 import { User } from './user.entity';
@@ -26,6 +25,8 @@ import { User } from './user.entity';
 @ApiTags('users')
 @Controller('users')
 export class UserController {
+  private readonly logger = new Logger(UserController.name);
+
   constructor(private readonly userService: UserService) {}
 
   // Keep existing GET /users (for search/invite)
@@ -45,44 +46,28 @@ export class UserController {
     try {
       return await this.userService.findAllSimplified();
     } catch (error) {
-      console.error('Error in getAllUsers endpoint:', error);
+      this.logger.error('Error in getAllUsers endpoint:');
       throw new InternalServerErrorException('Failed to retrieve users list');
     }
   }
 
-  // Keep existing POST /users/sync
   @Post('sync')
-  @ApiOperation({
-    summary:
-      'Synchronize users data from Cognito (Internal - Requires Protection)',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'User created or updated',
-    type: UserDto,
-  })
-  @ApiResponse({ status: 409, description: 'Conflict (e.g., email exists)' })
-  @ApiResponse({ status: 500, description: 'Internal server error' })
-  async syncUser(@Body() dto: CreateOrUpdateUserDto): Promise<UserDto> {
-    try {
-      const user = await this.userService.createOrUpdateFromCognito(dto);
-      return {
-        id: user.id,
-        cognitoSub: user.cognitoSub,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        preferredUsername: user.preferredUsername,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      };
-    } catch (error) {
-      if (error instanceof ConflictException) {
-        throw error;
-      }
-      console.error('Error in syncUser endpoint:', error);
-      throw new InternalServerErrorException('Failed to synchronize users.');
-    }
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Provision the user identified by the Cognito ID token' })
+  @ApiResponse({ status: 201, description: 'Current user', type: UserDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  syncUser(@CurrentUser() user: User): UserDto {
+    return {
+      id: user.id,
+      cognitoSub: user.cognitoSub,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      preferredUsername: user.preferredUsername,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
   }
 
   // Keep existing GET /users/me
@@ -106,10 +91,7 @@ export class UserController {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error(
-        `Error fetching mapped user data for user ${user.id}:`,
-        error,
-      );
+      this.logger.error(`Error fetching mapped user data for user ${user.id}:`);
       throw new InternalServerErrorException('Failed to retrieve users data.');
     }
   }
@@ -134,7 +116,7 @@ export class UserController {
       if (error instanceof NotFoundException) {
         throw error; // Re-throw NotFoundException
       }
-      console.error(`Error fetching mapped user data for user ${id}:`, error);
+      this.logger.error(`Error fetching mapped user data for user ${id}:`);
       throw new InternalServerErrorException('Failed to retrieve user data.');
     }
   }

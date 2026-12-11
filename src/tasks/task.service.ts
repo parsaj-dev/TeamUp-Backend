@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -11,10 +12,17 @@ import { CreateTaskDto, UpdateTaskDto, AssignTaskDto } from './dto/task.dto';
 import { MilestoneService } from '@milestones/milestone.service'; // To check milestone access
 import { UserService } from '@users/user.service'; // To validate assignee exists
 import { ProjectService } from '@projects/project.service'; // To check project membership for assignee
-import { User } from '@users/user.entity'; // For type hint
+import { User } from '@users/user.entity';
+
+interface TaskScope {
+  projectId: string;
+  milestoneId: string;
+}
 
 @Injectable()
 export class TaskService {
+  private readonly logger = new Logger(TaskService.name);
+
   constructor(
     @InjectRepository(Task)
     private readonly taskRepository: Repository<Task>,
@@ -28,17 +36,19 @@ export class TaskService {
   private async checkMilestonePermission(
     milestoneId: string,
     userId: string,
+    projectId?: string,
   ): Promise<string> {
     // This will throw ForbiddenException if user cannot access milestone
-    const milestone = await this.milestoneService.findOne(milestoneId, userId);
+    const milestone = await this.milestoneService.findOne(milestoneId, userId, [], projectId);
     return milestone.projectId; // Return projectId for further checks if needed
   }
 
   async findAllByMilestoneId(
     milestoneId: string,
     userId: string,
+    projectId?: string,
   ): Promise<Task[]> {
-    await this.checkMilestonePermission(milestoneId, userId); // Check permission first
+    await this.checkMilestonePermission(milestoneId, userId, projectId); // Check permission first
     return this.taskRepository.find({
       where: { milestoneId },
       order: { createdAt: 'ASC' }, // Default order
@@ -50,11 +60,12 @@ export class TaskService {
     taskId: string,
     userId: string,
     relations: string[] = [],
+    scope?: TaskScope,
   ): Promise<Task> {
     // Ensure 'milestone' relation is loaded for permission check
     const requiredRelations = new Set([...relations, 'milestone', 'assignee']);
     const task = await this.taskRepository.findOne({
-      where: { id: taskId },
+      where: { id: taskId, milestoneId: scope?.milestoneId },
       relations: Array.from(requiredRelations),
     });
 
@@ -62,7 +73,7 @@ export class TaskService {
       throw new NotFoundException(`Task with ID "${taskId}" not found.`);
     }
     // Check permission via the task's milestone
-    await this.checkMilestonePermission(task.milestoneId, userId);
+    await this.checkMilestonePermission(task.milestoneId, userId, scope?.projectId);
     return task;
   }
 
@@ -70,8 +81,9 @@ export class TaskService {
     milestoneId: string,
     createDto: CreateTaskDto,
     userId: string,
+    expectedProjectId?: string,
   ): Promise<Task> {
-    const projectId = await this.checkMilestonePermission(milestoneId, userId); // Check permission and get projectId
+    const projectId = await this.checkMilestonePermission(milestoneId, userId, expectedProjectId); // Check permission and get projectId
 
     // Optional: Validate assigneeId if provided
     let assignee: User | null = null;
@@ -102,7 +114,7 @@ export class TaskService {
       }
       return savedTask;
     } catch (error) {
-      console.error(`Error creating task for milestone ${milestoneId}:`, error);
+      this.logger.error(`Error creating task for milestone ${milestoneId}:`);
       throw new InternalServerErrorException('Failed to create task.');
     }
   }
@@ -111,9 +123,10 @@ export class TaskService {
     taskId: string,
     updateDto: UpdateTaskDto,
     userId: string,
+    scope?: TaskScope,
   ): Promise<Task> {
     // findOne checks existence and permission, loads milestone relation
-    const task = await this.findOne(taskId, userId);
+    const task = await this.findOne(taskId, userId, [], scope);
     const projectId = task.milestone.projectId; // Get projectId from loaded relation
 
     // Optional: Validate assigneeId if provided and changed
@@ -149,9 +162,9 @@ export class TaskService {
     try {
       const updatedTask = await this.taskRepository.save(task);
       // Reload relations if needed for response (findOne does this)
-      return this.findOne(updatedTask.id, userId, ['assignee']);
+      return this.findOne(updatedTask.id, userId, ['assignee'], scope);
     } catch (error) {
-      console.error(`Error updating task ${taskId}:`, error);
+      this.logger.error(`Error updating task ${taskId}:`);
       throw new InternalServerErrorException('Failed to update task.');
     }
   }
@@ -160,14 +173,15 @@ export class TaskService {
     taskId: string,
     assignDto: AssignTaskDto,
     userId: string,
+    scope?: TaskScope,
   ): Promise<Task> {
     // Use the update logic for assignment, passing only the assigneeId field
-    return this.update(taskId, { assigneeId: assignDto.assigneeId }, userId);
+    return this.update(taskId, { assigneeId: assignDto.assigneeId }, userId, scope);
   }
 
-  async remove(taskId: string, userId: string): Promise<void> {
+  async remove(taskId: string, userId: string, scope?: TaskScope): Promise<void> {
     // findOne checks existence and permission
-    const task = await this.findOne(taskId, userId);
+    const task = await this.findOne(taskId, userId, [], scope);
 
     const result = await this.taskRepository.delete(task.id);
     if (result.affected === 0) {

@@ -1,4 +1,5 @@
-import { Controller, Get, UseGuards, Logger } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { Controller, Get, UseGuards } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -16,11 +17,10 @@ import { RecommendedProjectDto } from './dto/recommendations.dto';
 @UseGuards(JwtAuthGuard)
 @Controller('recommendations')
 export class RecommendationsController {
-  private readonly logger = new Logger(RecommendationsController.name);
-
   constructor(private readonly recommendationsService: RecommendationsService) {}
 
   @Get('projects')
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @ApiOperation({ summary: 'Get personalized project recommendations for the current user' })
   @ApiResponse({
     status: 200,
@@ -32,15 +32,6 @@ export class RecommendationsController {
   async getProjectRecommendations(
     @CurrentUser() user: User,
   ): Promise<RecommendedProjectDto[]> {
-    this.logger.log(`Fetching recommendations for user ID: ${user.id}`);
-    try {
-      const recommendations = await this.recommendationsService.getProjectRecommendations(user);
-      this.logger.log(`Returning ${recommendations.length} recommendations for user ID: ${user.id}`);
-      return recommendations;
-    } catch (error) {
-      this.logger.error(`Error fetching recommendations for user ${user.id}: ${error.message}`, error.stack);
-      // Let the service handle throwing appropriate exceptions
-      throw error;
-    }
+    return this.recommendationsService.getProjectRecommendations(user);
   }
 }

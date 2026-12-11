@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -6,13 +7,15 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, EntityManager } from 'typeorm';
+import { Repository, EntityManager, Not } from 'typeorm';
 import { Milestone } from './milestone.entity';
 import { CreateMilestoneDto, UpdateMilestoneDto } from './dto/milestone.dto';
 import { ProjectService } from '@projects/project.service';
 
 @Injectable()
 export class MilestoneService {
+  private readonly logger = new Logger(MilestoneService.name);
+
   constructor(
     @InjectRepository(Milestone)
     private readonly milestoneRepository: Repository<Milestone>,
@@ -55,10 +58,11 @@ export class MilestoneService {
     milestoneId: string,
     userId: string,
     relations: string[] = [],
+    projectId?: string,
   ): Promise<Milestone> {
     const requiredRelations = new Set([...relations, 'project']);
     const milestone = await this.milestoneRepository.findOne({
-      where: { id: milestoneId },
+      where: { id: milestoneId, projectId },
       relations: Array.from(requiredRelations),
     });
 
@@ -94,10 +98,7 @@ export class MilestoneService {
     try {
       return await this.milestoneRepository.save(milestone);
     } catch (error) {
-      console.error(
-        `Error creating milestone for project ${projectId}:`,
-        error,
-      );
+      this.logger.error(`Error creating milestone for project ${projectId}:`);
       throw new InternalServerErrorException('Failed to create milestone.');
     }
   }
@@ -106,8 +107,9 @@ export class MilestoneService {
     milestoneId: string,
     updateDto: UpdateMilestoneDto,
     userId: string,
+    projectId?: string,
   ): Promise<Milestone> {
-    const milestone = await this.findOne(milestoneId, userId);
+    const milestone = await this.findOne(milestoneId, userId, [], projectId);
 
     if (updateDto.date) {
       const newDate = new Date(updateDto.date);
@@ -125,13 +127,13 @@ export class MilestoneService {
     try {
       return await this.milestoneRepository.save(milestone);
     } catch (error) {
-      console.error(`Error updating milestone ${milestoneId}:`, error);
+      this.logger.error(`Error updating milestone ${milestoneId}:`);
       throw new InternalServerErrorException('Failed to update milestone.');
     }
   }
 
-  async remove(milestoneId: string, userId: string): Promise<void> {
-    const milestone = await this.findOne(milestoneId, userId);
+  async remove(milestoneId: string, userId: string, projectId?: string): Promise<void> {
+    const milestone = await this.findOne(milestoneId, userId, [], projectId);
     const result = await this.milestoneRepository.delete(milestone.id);
     if (result.affected === 0) {
       throw new NotFoundException(
@@ -181,42 +183,9 @@ export class MilestoneService {
         return activatedMilestone;
       })
       .catch((error) => {
-        console.error(
-          `Error activating milestone ${milestoneId} for project ${projectId}:`,
-          error,
-        );
+        this.logger.error(`Error activating milestone ${milestoneId} for project ${projectId}:`);
         throw new InternalServerErrorException('Failed to activate milestone.');
       });
 
-    /* --- Non-transactional approach (simpler, less safe for concurrency) ---
-    // Deactivate all other milestones
-    await this.milestoneRepository.update(
-        { projectId: projectId, id: Not(milestoneId) }, // Or use query builder if Not() isn't available
-        { active: false }
-    );
-    // Activate the target milestone
-    targetMilestone.active = true;
-    try {
-        return await this.milestoneRepository.save(targetMilestone);
-    } catch (error) {
-        console.error(`Error activating milestone ${milestoneId} for project ${projectId}:`, error);
-        throw new InternalServerErrorException('Failed to activate milestone.');
-    }
-    */
   }
-  // --- END NEW METHOD ---
-}
-
-// Helper function for Not operator (if not directly available in TypeORM version)
-import { FindOperator, FindOperatorType } from 'typeorm';
-class NotOperator<T> extends FindOperator<T> {
-  constructor(value: T | FindOperator<T>) {
-    super('not', value as any); // Type assertion might be needed
-  }
-  get type(): FindOperatorType {
-    return 'not';
-  } // Explicitly define type getter
-}
-export function Not<T>(value: T | FindOperator<T>): FindOperator<T> {
-  return new NotOperator(value);
 }

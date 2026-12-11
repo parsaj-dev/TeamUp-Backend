@@ -1,6 +1,14 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config'; // Import ConfigModule/Service
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { LoggerModule } from 'nestjs-pino';
+import { validateEnvironment } from './config/environment';
+import { httpLogging } from './config/http-logging';
+import { DatabaseConnection } from './health/database-connection';
+import { DatabaseGuard } from './health/database.guard';
+import { HealthController } from './health/health.controller';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -36,21 +44,28 @@ import { RecommendationsModule } from '@/recommendations/recommendations.module'
 @Module({
   imports: [
     ConfigModule.forRoot({
-      isGlobal: true, // Make ConfigModule global
-      envFilePath: '.env', // Specify your env file
+      isGlobal: true,
+      validate: validateEnvironment,
     }),
+    LoggerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: httpLogging,
+    }),
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule], // Import ConfigModule here as well
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get<string>('DB_HOST', 'localhost'), // Use env var or default
-        port: configService.get<number>('DB_PORT', 5432),
-        username: configService.get<string>('DB_USERNAME', 'postgres'),
-        password: configService.get<string>('DB_PASSWORD', 'postgres'),
-        database: configService.get<string>('DB_DATABASE', 'my_database'),
-        ssl: configService.get<boolean>('DB_SSL') ? {
-          rejectUnauthorized: false
-        } : false,
+        host: configService.getOrThrow<string>('DB_HOST'),
+        port: configService.getOrThrow<number>('DB_PORT'),
+        username: configService.getOrThrow<string>('DB_USERNAME'),
+        password: configService.getOrThrow<string>('DB_PASSWORD'),
+        database: configService.getOrThrow<string>('DB_DATABASE'),
+        ssl: configService.getOrThrow<boolean>('DB_SSL'),
+        poolSize: 3,
+        connectTimeoutMS: 2_000,
+        extra: { query_timeout: 3_000 },
+        manualInitialization: true,
         entities: [
           // --- List ALL Entities Here ---
           User,
@@ -67,7 +82,7 @@ import { RecommendationsModule } from '@/recommendations/recommendations.module'
           PortfolioProject,
         ],
         synchronize: configService.get<string>('NODE_ENV') !== 'production',
-        logging: configService.get<string>('NODE_ENV') !== 'production', // enable logging in dev
+        logging: false,
       }),
       inject: [ConfigService], // Inject ConfigService into the factory
     }),
@@ -86,7 +101,12 @@ import { RecommendationsModule } from '@/recommendations/recommendations.module'
     PortfolioProjectModule,
     RecommendationsModule,
   ],
-  controllers: [AppController], // Keep default AppController if needed
-  providers: [AppService], // Keep default AppService if needed
+  controllers: [AppController, HealthController],
+  providers: [
+    AppService,
+    DatabaseConnection,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: DatabaseGuard },
+  ],
 })
 export class AppModule {}

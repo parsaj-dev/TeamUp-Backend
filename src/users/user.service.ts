@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -19,6 +20,8 @@ interface PostgresError extends Error {
 
 @Injectable()
 export class UserService {
+  private readonly logger = new Logger(UserService.name);
+
   constructor(
       @InjectRepository(User)
       private readonly userRepository: Repository<User>,
@@ -55,7 +58,7 @@ export class UserService {
         preferredUsername: user.preferredUsername,
       }));
     } catch (error) {
-      console.error('Error finding all users:', error);
+      this.logger.error('Error finding all users:');
       throw new InternalServerErrorException('Failed to retrieve users list');
     }
   }
@@ -92,7 +95,7 @@ export class UserService {
     if (includeProfile && user.profile) {
       userDto.profile = this.profileService.mapProfileToDto(user.profile);
     } else if (includeProfile && !user.profile) {
-      console.warn(`Profile requested but not found for user ${userId}`);
+      this.logger.warn(`Profile requested but not found for user ${userId}`);
       userDto.profile = undefined;
     }
 
@@ -125,14 +128,17 @@ export class UserService {
    * Creates a new users or updates an existing one based on Cognito Sub.
    * Initializes an empty profile if creating a new users.
    */
-  async createOrUpdateFromCognito(dto: CreateOrUpdateUserDto): Promise<User> {
+  async createOrUpdateFromCognito(
+    dto: CreateOrUpdateUserDto,
+    emailVerified: boolean,
+  ): Promise<User> {
     try {
       let user = await this.findByCognitoSub(dto.cognitoSub);
 
       // Fallback: a row with this email may already exist under a stale
       // cognitoSub (e.g. the Cognito user was deleted and recreated, which
       // mints a new sub). Reconcile by email and adopt the new sub.
-      if (!user) {
+      if (!user && emailVerified) {
         user = await this.findByEmail(dto.email);
       }
 
@@ -162,7 +168,7 @@ export class UserService {
           throw new ConflictException( 'A unique constraint violation occurred.' );
         }
       }
-      console.error('Error in createOrUpdateFromCognito:', error);
+      this.logger.error('Error in createOrUpdateFromCognito:');
       throw new InternalServerErrorException( 'Failed to create or update users.' );
     }
   }
@@ -182,7 +188,7 @@ export class UserService {
     try {
       return await this.userRepository.save(user);
     } catch (error) {
-      console.error(`Error updating core info for user ${userId}:`, error);
+      this.logger.error(`Error updating core info for user ${userId}:`);
       throw new InternalServerErrorException( 'Failed to update users core information.' );
     }
   }

@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -12,6 +13,8 @@ import { ProjectService } from '@projects/project.service'; // To check project 
 
 @Injectable()
 export class BookmarkService {
+  private readonly logger = new Logger(BookmarkService.name);
+
   constructor(
     @InjectRepository(Bookmark)
     private readonly bookmarkRepository: Repository<Bookmark>,
@@ -56,10 +59,7 @@ export class BookmarkService {
           'Project already bookmarked (concurrent request).',
         );
       }
-      console.error(
-        `Error adding bookmark for user ${user.id} to project ${projectId}:`,
-        error,
-      );
+      this.logger.error(`Error adding bookmark for user ${user.id} to project ${projectId}:`);
       throw new InternalServerErrorException('Failed to add bookmark.');
     }
   }

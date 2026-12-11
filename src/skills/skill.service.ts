@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -11,6 +12,8 @@ import { CreateSkillDto, UpdateSkillDto } from './dto/skill.dto';
 
 @Injectable()
 export class SkillService {
+  private readonly logger = new Logger(SkillService.name);
+
   constructor(
     @InjectRepository(Skill)
     private readonly skillRepository: Repository<Skill>,
@@ -81,15 +84,13 @@ export class SkillService {
           (error as QueryFailedError & { code?: string }).code === '23505'
         ) {
           // Unique constraint violation likely means another request created it concurrently
-          console.warn(
-            `Conflict saving new skills (names: ${newSkillNames.join(', ')}), likely race condition. Re-fetching.`,
-          );
+          this.logger.warn('Concurrent insert while saving skills. Re-fetching.');
           // Re-fetch all required skills to ensure consistency
           return this.skillRepository.find({
             where: { name: In(uniqueNames) },
           });
         }
-        console.error('Error saving new skills:', error);
+        this.logger.error('Error saving new skills:');
         throw new InternalServerErrorException('Failed to create new skills.');
       }
     }
@@ -125,7 +126,7 @@ export class SkillService {
           `Skill with name "${normalizedName}" already exists (concurrent creation).`,
         );
       }
-      console.error('Error creating skill:', error);
+      this.logger.error('Error creating skill:');
       throw new InternalServerErrorException('Failed to create skill.');
     }
   }
@@ -160,7 +161,7 @@ export class SkillService {
       ) {
         throw new ConflictException(`Skill name conflict during update.`);
       }
-      console.error(`Error updating skill ${id}:`, error);
+      this.logger.error(`Error updating skill ${id}:`);
       throw new InternalServerErrorException('Failed to update skill.');
     }
   }

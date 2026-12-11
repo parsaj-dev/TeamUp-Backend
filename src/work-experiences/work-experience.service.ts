@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -15,6 +16,8 @@ import {
 
 @Injectable()
 export class WorkExperienceService {
+  private readonly logger = new Logger(WorkExperienceService.name);
+
   constructor(
     @InjectRepository(WorkExperience)
     private readonly experienceRepository: Repository<WorkExperience>,
@@ -71,10 +74,7 @@ export class WorkExperienceService {
     try {
       return await this.experienceRepository.save(experience);
     } catch (error) {
-      console.error(
-        `Error creating work experience for profile ${profileId}:`,
-        error,
-      );
+      this.logger.error(`Error creating work experience for profile ${profileId}:`);
       throw new InternalServerErrorException(
         'Failed to create work experience.',
       );
@@ -100,10 +100,7 @@ export class WorkExperienceService {
     try {
       return await this.experienceRepository.save(experience);
     } catch (error) {
-      console.error(
-        `Error updating work experience ${id} for profile ${profileId}:`,
-        error,
-      );
+      this.logger.error(`Error updating work experience ${id} for profile ${profileId}:`);
       throw new InternalServerErrorException(
         'Failed to update work experience.',
       );
@@ -126,9 +123,7 @@ export class WorkExperienceService {
     // but kept for robustness against race conditions.
     if (result.affected === 0) {
       // This could happen if deleted between findOne and delete call in a race condition
-      console.warn(
-        `Attempted to delete work experience ${id} for profile ${profileId}, but it was not found (result.affected === 0).`,
-      );
+      this.logger.warn(`Attempted to delete work experience ${id} for profile ${profileId}, but it was not found (result.affected === 0).`);
       throw new NotFoundException(
         `Work Experience with ID "${id}" could not be deleted or was already deleted.`,
       );

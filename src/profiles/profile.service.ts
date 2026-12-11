@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -28,6 +29,8 @@ import { PortfolioProjectDto } from '@portfolio-projects/dto/portfolio-project.d
 
 @Injectable()
 export class ProfileService {
+  private readonly logger = new Logger(ProfileService.name);
+
   constructor(
     @InjectRepository(UserProfile)
     private readonly profileRepository: Repository<UserProfile>,
@@ -64,9 +67,7 @@ export class ProfileService {
     if (!profile) {
       // This case should ideally not happen if profile is created with user.
       // Could indicate a data inconsistency.
-      console.error(
-        `Profile not found for user ID "${userId}", but user may exist.`,
-      );
+      this.logger.error(`Profile not found for user ID "${userId}", but user may exist.`);
       throw new NotFoundException(`Profile not found for user ID "${userId}"`);
     }
 
@@ -136,7 +137,7 @@ export class ProfileService {
     try {
       return await this.profileRepository.save(profile);
     } catch (error) {
-      console.error(`Error updating profile for user ${userId}:`, error);
+      this.logger.error(`Error updating profile for user ${userId}:`);
       throw new InternalServerErrorException('Failed to update profile.');
     }
   }
@@ -164,10 +165,7 @@ export class ProfileService {
     try {
       return await this.profileRepository.save(profile);
     } catch (error) {
-      console.error(
-        `Error completing signup profile for user ${userId}:`,
-        error,
-      );
+      this.logger.error(`Error completing signup profile for user ${userId}:`);
       throw new InternalServerErrorException(
         'Failed to save profile signup data.',
       );

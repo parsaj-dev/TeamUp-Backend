@@ -1,4 +1,5 @@
 import {
+  Logger,
   Injectable,
   NotFoundException,
   InternalServerErrorException,
@@ -14,6 +15,8 @@ import {
 
 @Injectable()
 export class PortfolioProjectService {
+  private readonly logger = new Logger(PortfolioProjectService.name);
+
   constructor(
     @InjectRepository(PortfolioProject)
     private readonly projectRepository: Repository<PortfolioProject>,
@@ -68,10 +71,7 @@ export class PortfolioProjectService {
     try {
       return await this.projectRepository.save(project);
     } catch (error) {
-      console.error(
-        `Error creating portfolio project for profile ${profileId}:`,
-        error,
-      );
+      this.logger.error(`Error creating portfolio project for profile ${profileId}:`);
       throw new InternalServerErrorException(
         'Failed to create portfolio project.',
       );
@@ -100,10 +100,7 @@ export class PortfolioProjectService {
     try {
       return await this.projectRepository.save(project);
     } catch (error) {
-      console.error(
-        `Error updating portfolio project ${id} for profile ${profileId}:`,
-        error,
-      );
+      this.logger.error(`Error updating portfolio project ${id} for profile ${profileId}:`);
       throw new InternalServerErrorException(
         'Failed to update portfolio project.',
       );
@@ -121,9 +118,7 @@ export class PortfolioProjectService {
     const result = await this.projectRepository.delete({ id, profileId }); // Use composite key for safety
 
     if (result.affected === 0) {
-      console.warn(
-        `Attempted to delete portfolio project ${id} for profile ${profileId}, but it was not found (result.affected === 0).`,
-      );
+      this.logger.warn(`Attempted to delete portfolio project ${id} for profile ${profileId}, but it was not found (result.affected === 0).`);
       throw new NotFoundException(
         `Portfolio Project with ID "${id}" could not be deleted or was already deleted.`,
       );

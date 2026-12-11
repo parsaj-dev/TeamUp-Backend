@@ -91,7 +91,7 @@ export class RecommendationsService {
         this.logger.warn(`Profile not found for user ${user.id}. Cannot generate recommendations.`);
         return [];
       }
-      this.logger.error(`Failed to fetch profile for user ${user.id}: ${error.message}`, error.stack);
+      this.logger.error(`Failed to fetch profile for user ${user.id}`);
       throw new InternalServerErrorException('Failed to retrieve user profile for recommendations.');
     }
 
@@ -99,16 +99,18 @@ export class RecommendationsService {
     let candidateProjects: Project[] = [];
     try {
       const { projects } = await this.projectService.findAll({ take: 50, skip: 0 });
-      const userProjectIds = new Set(user.projectMemberships?.map(m => m.projectId) || []);
-      candidateProjects = projects.filter(p => p.ownerId !== user.id && !userProjectIds.has(p.id));
+      candidateProjects = projects.filter(
+        project => project.ownerId !== user.id &&
+          !project.memberships.some(membership => membership.userId === user.id),
+      );
       this.logger.verbose(`Fetched ${candidateProjects.length} candidate projects for user ${user.id}.`);
 
       if (candidateProjects.length === 0) {
         this.logger.log(`No candidate projects found for user ${user.id} after filtering.`);
         return [];
       }
-    } catch (error) {
-      this.logger.error(`Failed to fetch candidate projects: ${error.message}`, error.stack);
+    } catch {
+      this.logger.error(`Failed to fetch candidate projects: `);
       throw new InternalServerErrorException('Failed to retrieve projects for recommendations.');
     }
 
@@ -150,8 +152,8 @@ export class RecommendationsService {
       this.logger.log(`Requesting recommendations from ${this.provider} for user ${user.id}...`);
       recommendations = await this.requestRecommendations(prompt);
       this.logger.log(`Received ${recommendations.length} recommendations for user ${user.id}.`);
-    } catch (error) {
-      this.logger.error(`LLM call failed for user ${user.id}: ${error.message}`, error.stack);
+    } catch {
+      this.logger.error(`LLM call failed for user ${user.id}`);
       return [];
     }
 
@@ -165,8 +167,8 @@ export class RecommendationsService {
       recommendations.map(rec =>
         this.projectService.findOne(rec.projectId)
           .then(project => ({ id: rec.projectId, project }))
-          .catch(err => {
-            this.logger.warn(`Could not fetch details for recommended project ID ${rec.projectId}: ${err.message}`);
+          .catch(() => {
+            this.logger.warn(`Could not fetch details for recommended project ID ${rec.projectId}`);
             return { id: rec.projectId, project: null };
           }),
       ),
@@ -198,9 +200,9 @@ export class RecommendationsService {
           this.logger.warn(`Recommendations served by fallback model ${model}.`);
         }
         return recs;
-      } catch (error) {
-        this.logger.warn(`Model ${model} failed: ${error.message}`);
-        failures.push(`${model}: ${error.message}`);
+      } catch {
+        this.logger.warn(`Recommendation model ${model} failed.`);
+        failures.push(model);
       }
     }
     throw new Error(`All recommendation models failed (${failures.join('; ')}).`);
@@ -232,8 +234,8 @@ export class RecommendationsService {
     });
 
     if (!response.ok) {
-      const detail = await response.text();
-      throw new Error(`request failed (${response.status}): ${detail}`);
+      await response.body?.cancel();
+      throw new Error(`Request failed with status ${response.status}`);
     }
 
     const data = await response.json();
